@@ -6,5 +6,7 @@ import { defineConfig } from 'vite'
 // Locally it defaults to "/".
 export default defineConfig({
   base: process.env.BASE_PATH || '/',
+  server: { proxy: { '/api': 'http://127.0.0.1:3001' } },
+  preview: { proxy: { '/api': 'http://127.0.0.1:3001' } },
   plugins: [react()],
 })

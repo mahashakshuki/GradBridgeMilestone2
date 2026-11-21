@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 
 /** Save / unsave toggle. Guests are sent to log in; schools don't see it. */
 export default function SaveButton({ program, size = 'sm' }) {
-  const { user, isSaved, toggleSaved } = useAuth();
+  const { user, profileReady, isSaved, toggleSaved } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +35,7 @@ export default function SaveButton({ program, size = 'sm' }) {
         type="button"
         className={`btn btn-${size} ${saved ? 'btn-success' : 'btn-outline-secondary'}`}
         onClick={handleClick}
-        disabled={busy}
+        disabled={busy || (user?.role === 'student' && !profileReady)}
         aria-pressed={saved}
       >
         {busy ? (

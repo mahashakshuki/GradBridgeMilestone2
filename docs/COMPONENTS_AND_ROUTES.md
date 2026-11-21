@@ -7,7 +7,7 @@ All routes render inside `<Layout>` (navigation bar, main region, footer).
 | Path | Page component | Access | Purpose |
 |---|---|---|---|
 | `/` | `LandingPage` | Public | Value proposition, how it works, calls to action |
-| `/login` | `LoginPage` | Public | Validated login form, demo-account helpers |
+| `/login` | `LoginPage` | Public | Validated login form |
 | `/register` | `RegisterPage` | Public | Student or school sign-up (`?role=school` preselects school) |
 | `/programs` | `ProgramsPage` | Public | Search, filter and sort; filters kept in the URL query |
 | `/programs/:id` | `ProgramDetailsPage` | Public | Requirements, personal fit, save, contact |
@@ -31,7 +31,7 @@ user with the wrong role to their own home page.
 |---|---|---|---|
 | `Layout` | Page shell: skip link, `NavBar`, `<main>` + `<Outlet>`, `Footer`; moves focus on route change | none | All routes |
 | `NavBar` | Responsive navigation; links change by role; mobile toggle | none (reads auth context) | Layout |
-| `Footer` | Mock-data notice, "Simulate server error" switch, data reset | none | Layout |
+| `Footer` | Milestone label | none | Layout |
 | `ProtectedRoute` | Role-based route guard | `role` | App |
 | `PageHeader` | Page title, subtitle, action buttons | `title`, `subtitle`, `children` | 9 pages |
 | `ProgramCard` | Program summary card with facts, optional score, actions | `program`, `match`, `wide`, `children` | Programs, Matches, Saved |
@@ -49,7 +49,7 @@ user with the wrong role to their own home page.
 |---|---|
 | `context/AuthContext.jsx` | Global state: `user`, `profile`, `profileReady`, `saved` and actions `login`, `register`, `logout`, `saveProfile`, `toggleSaved` |
 | `utils/useAsync.js` | Hook returning `{ data, loading, error, reload, setData }` for any mock API call |
-| `services/mockApi.js` | Mock REST layer (Promise + delay + optional failure). Replaced by real API calls in Milestone 2 |
+| `services/api.js` | REST client, bearer session, and browser-only CV sample values |
 | `utils/matching.js` | `scoreProgram`, `rankPrograms`, `buildExplanation`: transparent weighted scoring |
 | `utils/validation.js` | Composable validators: `required`, `email`, `password`, `numberRange`, `futureDate`, … |
 

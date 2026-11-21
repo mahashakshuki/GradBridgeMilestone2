@@ -1,0 +1,32 @@
+const { createPool } = require('./config/db');
+const { createApp } = require('./app');
+
+let db;
+async function start() {
+  db = createPool();
+  const app = createApp({
+    db,
+    secret: process.env.JWT_SECRET,
+    origins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173').split(',').map((origin) => origin.trim()),
+  });
+  const result = await db.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 1');
+  if (!result.rowCount) throw new Error('Run the database migration before starting the API.');
+  const port = Number(process.env.PORT || 3001);
+  const server = app.listen(port, '127.0.0.1', () => console.info(`GradBridge API listening on http://127.0.0.1:${port}`));
+  server.on('error', (error) => {
+    console.error('API listen failed', error.code);
+    process.exitCode = 1;
+    void db.end();
+  });
+  function stop() {
+    server.close(() => void db.end());
+  }
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+}
+
+start().catch(async (error) => {
+  console.error(error.code ? `API startup failed (${error.code}). Check database settings and run the migration.` : error.message);
+  await db?.end();
+  process.exitCode = 1;
+});

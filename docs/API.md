@@ -1,0 +1,54 @@
+# GradBridge REST API
+
+Base path `/api`. Use JSON for request bodies. Protected endpoints require `Authorization: Bearer <token>`. The server resolves the caller and role from the active PostgreSQL session. Student records are scoped to the authenticated student, and school operations are scoped to programs created by that school account.
+
+| Method and path | Access | Input and success response |
+| --- | --- | --- |
+| `GET /health` | Public | 200 readiness status |
+| `POST /auth/register` | Public | `name, email, password, role` and `schoolName` for a school. 201 with `{user, token}` |
+| `POST /auth/login` | Public | `email, password`. 200 with `{user, token}` |
+| `GET /auth/me` | Signed in | 200 with the current user |
+| `POST /auth/logout` | Signed in | 204 and immediate revocation of that session |
+| `GET /programs` | Public | 200 with the active catalog |
+| `GET /programs/:id` | Public | 200 with one active program |
+| `POST /programs` | School | Program body. 201 with the new listing |
+| `PUT /programs/:id` | Owning school | Full program body. 200 with updated listing |
+| `DELETE /programs/:id` | Owning school | 204 and archive listing |
+| `GET /profile` | Student | 200 with own profile or JSON `null` |
+| `PUT /profile` | Student | Full profile body. 200 with created or updated profile |
+| `DELETE /profile` | Student | 204 and remove own profile |
+| `GET /saved-programs` | Student | 200 with own saved active listings as `{programId, dateSaved, note}` records |
+| `GET /saved-programs/:id` | Student | 200 with own saved item for the program UUID |
+| `PUT /saved-programs/:id` | Student | 201 on initial save, 204 if already saved |
+| `PATCH /saved-programs/:id` | Student | `{note}` up to 500 characters. 200 with updated item |
+| `DELETE /saved-programs/:id` | Student | 204 and remove own save |
+| `GET /inquiries` | Signed in | 200 with own sent items or items addressed to own listings |
+| `GET /inquiries/:id` | Parties to inquiry | 200 with the inquiry |
+| `POST /inquiries` | Student | `programId, topic, subject, message`. 201 with created inquiry |
+| `PUT /inquiries/:id` | Sending student | `topic, subject, message`. 200 with updated unanswered inquiry |
+| `PATCH /inquiries/:id/reply` | Owning school | `{reply}`, 10–2000 characters. 204 and answer the inquiry |
+| `DELETE /inquiries/:id` | Sending student | 204 and archive the inquiry |
+| `GET /matches` | Student | 200 with ranked `{program, score, breakdown, reasons, gaps, closed}` entries or an empty list without a profile |
+
+A program body contains `title, field, degreeType, country, city, tuition, minGpa, languageReq, deadline, durationMonths, tags, description`. Tuition is yearly USD. GPA uses a 4.0 scale, deadline is `YYYY-MM-DD` in UTC, and `languageReq` is `null` or an object with numeric `ielts` and `toefl` thresholds. A profile body contains `major, gpa, ielts, toefl, interests, preferredCountries, budget`. Optional test scores and budget may be JSON `null`. Inquiry topics match the choices in the contact form.
+
+Errors use `{error: "…"}`. Statuses include 400 for invalid input, 401 for invalid credentials or sessions, 403 for disallowed roles or origins, 404 for absent or inaccessible items, 409 for duplicate email, 413 for oversized bodies, 500 for unexpected failures, and 503 when the migration version is missing. JWTs expire after one hour. The React client stores the bearer token in tab session storage and restores the user through `/auth/me`.
+
+## Weighted matching
+
+The server ranks active listings using the stored student profile. The what-if simulator calls the same function in the browser with adjusted values. Scores are totals out of 100. Equal scores retain catalog order. The student can filter elapsed deadlines on the matches page.
+
+| Criterion | Points | Rule |
+| --- | --- | --- |
+| Field | 35 | Exact major gets 35. Any shared interest tag gets 21 when the major differs. Otherwise 0. |
+| GPA | 25 | At or above the minimum gets 25. Up to 0.20 below gets 13. Lower or missing gets 0. |
+| English | 15 | Either test meeting its threshold, or a test waiver, gets 15. Otherwise 0. |
+| Location | 10 | Preferred country or no country preferences gets 10. Otherwise 0. |
+| Budget | 10 | Tuition within budget or no positive budget gets 10. Up to 20% over budget gets 5. Otherwise 0. |
+| Deadline | 5 | At least 30 UTC calendar days gets 5. From 0 to 29 days gets 2. Elapsed or invalid gets 0. |
+
+Scores of 80 and above are strong fits. Scores of 55–79 are possible fits. Lower scores are weak fits. Explanations come from criteria and are intended to help students compare listings.
+
+## Test evidence
+
+`Backend/test/matching.test.cjs` checks perfect fit, interest overlap, score thresholds, missing values, TOEFL fallback, budget and deadline boundaries, stable ordering, and immutable what-if inputs. `Backend/test/validation.test.cjs` checks input normalization and invalid payloads. `Backend/integration/api.cjs` exercises real HTTP requests and PostgreSQL, including schema reruns, bcrypt storage, JWT revocation, role and ownership checks, CRUD, and ranking a persisted profile.

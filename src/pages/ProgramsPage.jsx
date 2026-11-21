@@ -5,7 +5,7 @@ import ProgramCard from '../components/ProgramCard';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { COUNTRIES, FIELDS } from '../data/mockPrograms';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { scoreProgram } from '../utils/matching';
 import { useAsync } from '../utils/useAsync';
 

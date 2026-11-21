@@ -14,21 +14,21 @@ export const WEIGHTS = {
   deadline: 5,
 };
 
-// Fixed "today" keeps demo results stable. Replace with new Date() later.
-export const TODAY = new Date('2026-11-15T00:00:00');
-
-export function daysUntil(dateStr, today = TODAY) {
-  const ms = new Date(`${dateStr}T00:00:00`) - today;
-  return Math.ceil(ms / (1000 * 60 * 60 * 24));
+export function daysUntil(dateStr, today = new Date()) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return NaN;
+  const date = new Date(dateStr + 'T00:00:00Z');
+  if (!Number.isFinite(+date) || date.toISOString().slice(0, 10) !== dateStr) return NaN;
+  const currentDay = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  return (+date - currentDay) / 86400000;
 }
 
-export function scoreProgram(profile, program) {
+export function scoreProgram(profile, program, today = new Date()) {
   const reasons = [];
   const gaps = [];
   const breakdown = {};
 
   // 1. Field
-  const interestOverlap = (profile.interests || []).filter((i) => program.tags.includes(i));
+  const interestOverlap = (profile.interests || []).filter((i) => (program.tags || []).includes(i));
   if (profile.major && profile.major === program.field) {
     breakdown.field = WEIGHTS.field;
     reasons.push(`Your major (${profile.major}) is the same field as this program.`);
@@ -48,7 +48,7 @@ export function scoreProgram(profile, program) {
   } else if (gpa >= program.minGpa) {
     breakdown.gpa = WEIGHTS.gpa;
     reasons.push(`Your GPA ${gpa.toFixed(2)} meets the minimum of ${program.minGpa.toFixed(1)}.`);
-  } else if (program.minGpa - gpa <= 0.2) {
+  } else if (program.minGpa - gpa <= 0.2 + Number.EPSILON * 4) {
     breakdown.gpa = Math.round(WEIGHTS.gpa * 0.5);
     gaps.push(`GPA ${gpa.toFixed(2)} is just below the minimum of ${program.minGpa.toFixed(1)}.`);
   } else {
@@ -102,8 +102,11 @@ export function scoreProgram(profile, program) {
   }
 
   // 6. Deadline
-  const days = daysUntil(program.deadline);
-  if (days < 0) {
+  const days = daysUntil(program.deadline, today);
+  if (Number.isNaN(days)) {
+    breakdown.deadline = 0;
+    gaps.push('The application deadline is unavailable.');
+  } else if (days < 0) {
     breakdown.deadline = 0;
     gaps.push('The application deadline for this intake has passed.');
   } else if (days < 30) {
@@ -115,12 +118,12 @@ export function scoreProgram(profile, program) {
   }
 
   const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
-  return { score, breakdown, reasons, gaps };
+  return { score, breakdown, reasons, gaps, closed: days < 0 };
 }
 
-export function rankPrograms(profile, programs) {
+export function rankPrograms(profile, programs, today = new Date()) {
   return programs
-    .map((program) => ({ program, ...scoreProgram(profile, program) }))
+    .map((program) => ({ program, ...scoreProgram(profile, program, today) }))
     .sort((a, b) => b.score - a.score);
 }
 
@@ -130,10 +133,6 @@ export function scoreLabel(score) {
   return { text: 'Weak fit', variant: 'secondary' };
 }
 
-/**
- * Placeholder for the AI explanation (Milestone 2 will call an LLM).
- * For now a rule-based sentence is built from the scoring result.
- */
 const lowerFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1).replace(/\.$/, '');
 
 export function buildExplanation({ program, score, reasons, gaps }) {

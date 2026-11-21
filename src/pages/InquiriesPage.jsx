@@ -3,13 +3,13 @@ import InquiryItem from '../components/InquiryItem';
 import PageHeader from '../components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { useAsync } from '../utils/useAsync';
 
 /** Inquiries the student has sent and any replies from schools. */
 export default function InquiriesPage() {
   const { user } = useAuth();
-  const { data, loading, error, reload } = useAsync(() => api.listInquiries({ studentId: user.id }), [user.id]);
+  const { data, loading, error, reload } = useAsync(() => api.listInquiries(), [user.id]);
 
   return (
     <>

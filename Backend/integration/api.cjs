@@ -1,0 +1,198 @@
+const assert = require('node:assert/strict');
+const { randomBytes, randomUUID } = require('node:crypto');
+const { once } = require('node:events');
+const { before, after, test } = require('node:test');
+const { Pool } = require('pg');
+const { createApp } = require('../app');
+const { migrate } = require('../migrate');
+
+const database = process.env.GRADBRIDGE_TEST_DB;
+let db;
+let server;
+let base;
+const run = randomUUID();
+const accounts = {};
+const password = randomBytes(24).toString('hex') + 'A1';
+const profile = { major: 'Computer Science', gpa: 3.5, interests: ['AI'], preferredCountries: ['Canada'], budget: 20000 };
+const listing = {
+  title: 'Synthetic Data Science ' + run, field: 'Computer Science', country: 'Canada', city: 'Toronto',
+  tuition: 18000, minGpa: 3.3, languageReq: null, degreeType: 'MSc', tags: ['AI'],
+  deadline: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10), durationMonths: 12,
+  description: 'Synthetic graduate listing for repeatable API verification.',
+};
+
+before(async () => {
+  assert.match(database || '', /^gradbridge_test(?:_\w+)?$/, 'Set GRADBRIDGE_TEST_DB to a dedicated gradbridge_test database.');
+  db = new Pool({ database, host: process.env.PGHOST || '127.0.0.1', port: Number(process.env.PGPORT || 5433), user: process.env.PGUSER || 'postgres' });
+  await db.query('CREATE TABLE IF NOT EXISTS public.migration_test_fixture (id uuid PRIMARY KEY)');
+  await db.query('INSERT INTO public.migration_test_fixture VALUES ($1)', [run]);
+  async function migrationTable() {
+    const { rows: [state] } = await db.query("SELECT to_regclass('gradbridge.schema_migrations') AS name");
+    return state.name;
+  }
+  const beforeInspection = await migrationTable();
+  await migrate(db, { inspectOnly: true, log: { table() {} } });
+  assert.equal(await migrationTable(), beforeInspection);
+  await migrate(db, { log: { table() {} } });
+  await migrate(db, { log: { table() {} } });
+  assert.equal((await db.query('SELECT 1 FROM public.migration_test_fixture WHERE id = $1', [run])).rowCount, 1);
+  server = createApp({
+    db, secret: randomBytes(48).toString('hex'), origins: ['http://localhost:5173'],
+    log: { info() {}, error(...args) { console.error(...args); } },
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  base = 'http://127.0.0.1:' + server.address().port + '/api';
+  for (const name of ['student', 'otherStudent', 'school', 'otherSchool']) {
+    const role = name.toLowerCase().includes('school') ? 'school' : 'student';
+    const email = name.toLowerCase() + '+' + run + '@example.test';
+    const session = await call('/auth/register', {
+      method: 'POST', status: 201, body: { email, name, password, role, schoolName: 'Synthetic University ' + name },
+    });
+    accounts[name] = session;
+  }
+});
+
+after(async () => {
+  if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  await db?.end();
+});
+
+async function call(path, { method = 'GET', body, token, status = 200, origin } = {}) {
+  const response = await fetch(base + path, {
+    method,
+    headers: {
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(origin ? { Origin: origin } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const payload = await response.text();
+  assert.equal(response.status, status, method + ' ' + path + ': ' + payload);
+  return payload ? JSON.parse(payload) : null;
+}
+
+function as(name, path, options) {
+  return call(path, { ...options, token: accounts[name].token });
+}
+
+async function publish() {
+  return as('school', '/programs', { method: 'POST', body: listing, status: 201 });
+}
+
+test('database readiness and origin allowlist', async () => {
+  assert.deepEqual(await call('/health', { origin: 'http://localhost:5173' }), { status: 'ok' });
+  await call('/health', { origin: 'https://untrusted.example', status: 403 });
+});
+
+test('registration hashes credentials and rejects case-insensitive duplicates', async () => {
+  const { user } = accounts.student;
+  assert.equal(user.password_hash, undefined);
+  const { rows: [row] } = await db.query('SELECT password_hash FROM gradbridge.users WHERE id = $1', [user.id]);
+  assert.match(row.password_hash, /^\$2[ab]\$12\$/);
+  await call('/auth/register', {
+    method: 'POST', status: 409, body: { ...user, email: user.email.toUpperCase(), password },
+  });
+});
+
+test('login, current user, bad password, logout and token revocation', async () => {
+  const { user } = accounts.student;
+  await call('/auth/login', { method: 'POST', status: 401, body: { email: user.email, password: 'wrong' } });
+  const { token } = await call('/auth/login', { method: 'POST', body: { email: user.email, password } });
+  assert.deepEqual(await call('/auth/me', { token }), user);
+  await call('/auth/logout', { token, method: 'POST', status: 204 });
+  await call('/auth/me', { token, status: 401 });
+  assert.deepEqual(await as('student', '/auth/me'), user);
+});
+
+test('rejects malformed and oversized JSON and hides unexpected paths', async () => {
+  for (const [body, status] of [['{', 400], [JSON.stringify({ data: 'x'.repeat(33000) }), 413]]) {
+    const response = await fetch(base + '/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+    });
+    assert.equal(response.status, status);
+    assert.equal(typeof (await response.json()).error, 'string');
+  }
+  await call('/missing', { status: 404 });
+});
+
+test('requires a valid JWT and the correct role', async () => {
+  await call('/profile', { status: 401 });
+  await call('/profile', { token: 'invalid', status: 401 });
+  await as('school', '/profile', { status: 403 });
+  await as('student', '/programs', { method: 'POST', body: listing, status: 403 });
+});
+
+test('schools create, read, edit, and archive their own programs only', async () => {
+  const created = await publish();
+  const path = '/programs/' + created.id;
+  assert.equal(created.schoolId, accounts.school.user.id);
+  assert.equal((await call(path)).title, listing.title);
+  await as('otherSchool', path, { method: 'PUT', body: listing, status: 404 });
+  await as('otherSchool', path, { method: 'DELETE', status: 404 });
+  await as('school', path, { method: 'PUT', body: { ...listing, minGpa: 5 }, status: 400 });
+  assert.equal((await as('school', path, { method: 'PUT', body: { ...listing, tuition: 12345 } })).tuition, 12345);
+  await as('school', path, { method: 'DELETE', status: 204 });
+  await call(path, { status: 404 });
+});
+
+test('student profiles persist, overwrite, and delete with per-student scope', async () => {
+  assert.equal(await as('student', '/profile'), null);
+  await as('student', '/profile', { method: 'PUT', body: { ...profile, studentId: accounts.otherStudent.user.id } });
+  assert.equal(await as('otherStudent', '/profile'), null);
+  assert.equal((await as('student', '/profile')).gpa, 3.5);
+  await as('student', '/profile', { method: 'PUT', body: { ...profile, gpa: 3.9 } });
+  assert.equal((await as('student', '/profile')).gpa, 3.9);
+  await as('student', '/profile', { method: 'DELETE', status: 204 });
+  assert.equal(await as('student', '/profile'), null);
+});
+
+test('saving is idempotent and private, and supports notes and removal', async () => {
+  const created = await publish();
+  const path = '/saved-programs/' + created.id;
+  await as('student', path, { method: 'PUT', status: 201 });
+  await as('student', path, { method: 'PUT', status: 204 });
+  await as('otherStudent', path, { status: 404 });
+  await as('otherStudent', path, { method: 'PATCH', body: { note: 'Foreign note' }, status: 404 });
+  await as('otherStudent', path, { method: 'DELETE', status: 204 });
+  const item = await as('student', path, { method: 'PATCH', body: { note: 'Shortlist' } });
+  assert.equal(item.note, 'Shortlist');
+  assert.equal((await as('student', '/saved-programs')).length, 1);
+  await as('student', path, { method: 'DELETE', status: 204 });
+  assert.deepEqual(await as('student', '/saved-programs'), []);
+});
+
+test('inquiry creation, editing, reply and deletion enforce both ownership scopes', async () => {
+  const created = await publish();
+  const body = { programId: created.id, topic: 'Other', subject: 'Program query', message: 'I would like to learn about this program.' };
+  const inquiry = await as('student', '/inquiries', { method: 'POST', body, status: 201 });
+  const path = '/inquiries/' + inquiry.id;
+  await as('otherStudent', path, { status: 404 });
+  assert.deepEqual(await as('otherSchool', '/inquiries'), []);
+  assert.equal((await as('school', '/inquiries'))[0].id, inquiry.id);
+  const reply = { reply: 'Please see the admissions timetable.' };
+  await as('otherSchool', path + '/reply', { method: 'PATCH', body: reply, status: 404 });
+  await as('otherStudent', path, { method: 'DELETE', status: 404 });
+  const updated = await as('student', path, { method: 'PUT', body: { ...body, subject: 'Revised question' } });
+  assert.equal(updated.subject, 'Revised question');
+  await as('school', path + '/reply', { method: 'PATCH', body: reply, status: 204 });
+  assert.equal((await as('student', path)).status, 'Answered');
+  await as('student', path, { method: 'PUT', body, status: 404 });
+  await as('student', path, { method: 'DELETE', status: 204 });
+  await as('school', path, { status: 404 });
+});
+
+test('matching uses persisted profile and supplies ranked scores and explanations', async () => {
+  assert.deepEqual(await as('student', '/matches'), []);
+  await as('student', '/profile', { method: 'PUT', body: profile });
+  const created = await publish();
+  const matches = await as('student', '/matches');
+  const match = matches.find(({ program }) => program.id === created.id);
+  assert.equal(match.score, 100);
+  assert.equal(match.closed, false);
+  assert.deepEqual(match.breakdown, { field: 35, gpa: 25, language: 15, location: 10, budget: 10, deadline: 5 });
+  assert.ok(match.reasons.length > 0);
+  assert.deepEqual(match.gaps, []);
+  assert.ok(matches.every((entry, index) => !index || entry.score <= matches[index - 1].score));
+  await as('school', '/matches', { status: 403 });
+});

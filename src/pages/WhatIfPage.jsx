@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { rankPrograms, scoreLabel } from '../utils/matching';
 import { formatMoney } from '../utils/format';
 import { useAsync } from '../utils/useAsync';
@@ -29,8 +29,9 @@ function RangeControl({ id, label, min, max, step, value, onChange, format = (v)
 
 /** Change profile values and compare the new ranking with the current one. Nothing is saved. */
 export default function WhatIfPage() {
-  const { profile, profileReady } = useAuth();
+  const { profile, profileReady, profileError } = useAuth();
   if (!profileReady) return <div className="container"><LoadingState label="Loading your profile…" /></div>;
+  if (profileError) return <div className="container"><ErrorState error={profileError} /></div>;
   if (!profile) {
     return (
       <>
@@ -51,7 +52,7 @@ function WhatIfSimulator({ profile }) {
   const { data: programs, loading, error, reload } = useAsync(() => api.listPrograms(), []);
 
   const base = useMemo(() => ({
-    gpa: Number(profile?.gpa) || 3.0,
+    gpa: Number(profile.gpa),
     ielts: profile?.ielts === '' || profile?.ielts == null ? null : Number(profile.ielts),
     budget: profile?.budget === '' || profile?.budget == null ? null : Number(profile.budget),
   }), [profile]);
@@ -92,11 +93,11 @@ function WhatIfSimulator({ profile }) {
             <section className="card shadow-sm sticky-panel" aria-labelledby="whatif-controls">
               <div className="card-body">
                 <h2 id="whatif-controls" className="h5 mb-3">Change your profile</h2>
-                <RangeControl id="wi-gpa" label="GPA" min={2} max={4} step={0.05} value={gpa} onChange={setGpa}
+                <RangeControl id="wi-gpa" label="GPA" min={0} max={4} step={0.05} value={gpa} onChange={setGpa}
                   format={(v) => v.toFixed(2)} enabled />
-                <RangeControl id="wi-ielts" label="IELTS score" min={4} max={9} step={0.5} value={ielts} onChange={setIelts}
+                <RangeControl id="wi-ielts" label="IELTS score" min={0} max={9} step={0.5} value={ielts} onChange={setIelts}
                   enabled={ieltsOn} onToggle={setIeltsOn} toggleLabel="I have an IELTS score" />
-                <RangeControl id="wi-budget" label="Budget" min={2000} max={40000} step={1000} value={budget} onChange={setBudget}
+                <RangeControl id="wi-budget" label="Budget" min={0} max={200000} step={1000} value={budget} onChange={setBudget}
                   format={(v) => `${formatMoney(v)}/yr`} enabled={budgetOn} onToggle={setBudgetOn} toggleLabel="Set a budget limit" />
                 <div className="d-grid gap-2">
                   <button type="button" className="btn btn-outline-secondary" onClick={reset}>Reset to my profile</button>

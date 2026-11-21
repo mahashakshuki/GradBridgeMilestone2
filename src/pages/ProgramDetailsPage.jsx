@@ -5,7 +5,7 @@ import MatchScore from '../components/MatchScore';
 import SaveButton from '../components/SaveButton';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { buildExplanation, scoreProgram } from '../utils/matching';
 import { formatMoney } from '../utils/format';
 import { useAsync } from '../utils/useAsync';
@@ -95,8 +95,7 @@ export default function ProgramDetailsPage() {
                 )}
               </div>
               <hr />
-              <p className="small mb-1"><strong>Contact:</strong> {program.school?.contactEmail}</p>
-              <p className="small mb-0"><strong>Website:</strong> <a href={program.school?.website} target="_blank" rel="noreferrer">{program.school?.name}<span className="visually-hidden"> (opens in new tab)</span></a></p>
+              <p className="small mb-1">Use the inquiry form to contact this school.</p>
             </div>
           </div>
         </aside>

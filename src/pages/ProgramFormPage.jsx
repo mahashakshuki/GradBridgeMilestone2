@@ -5,7 +5,7 @@ import { CheckboxGroup, SelectField, TextArea, TextField } from '../components/F
 import { EmptyState, ErrorState, FormAlert, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { COUNTRIES, FIELDS, INTERESTS } from '../data/mockPrograms';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { futureDate, maxLength, minLength, numberRange, required, validate } from '../utils/validation';
 import { useAsync } from '../utils/useAsync';
 
@@ -68,7 +68,6 @@ export default function ProgramFormPage() {
 }
 
 function ProgramForm({ initial, existing }) {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
@@ -100,7 +99,6 @@ function ProgramForm({ initial, existing }) {
     setStatus({ state: 'saving', message: '' });
     const program = {
       ...(existing ? { id: existing.id } : {}),
-      schoolId: user.schoolId,
       title: values.title.trim(),
       field: values.field,
       degreeType: values.degreeType,

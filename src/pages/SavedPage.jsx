@@ -3,7 +3,7 @@ import PageHeader from '../components/PageHeader';
 import ProgramCard from '../components/ProgramCard';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { daysUntil, scoreProgram } from '../utils/matching';
 import { formatDate } from '../utils/format';
 import { useAsync } from '../utils/useAsync';

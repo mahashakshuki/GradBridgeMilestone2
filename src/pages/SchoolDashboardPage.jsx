@@ -5,7 +5,7 @@ import InquiryItem from '../components/InquiryItem';
 import PageHeader from '../components/PageHeader';
 import { EmptyState, ErrorState, FormAlert, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { formatMoney } from '../utils/format';
 import { useAsync } from '../utils/useAsync';
 
@@ -20,7 +20,7 @@ export default function SchoolDashboardPage() {
     () => api.listPrograms().then((all) => all.filter((p) => p.schoolId === user.schoolId)),
     [user.schoolId],
   );
-  const inquiriesReq = useAsync(() => api.listInquiries({ schoolId: user.schoolId }), [user.schoolId]);
+  const inquiriesReq = useAsync(() => api.listInquiries(), [user.schoolId]);
 
   const handleDelete = async (program) => {
     if (!window.confirm(`Delete “${program.title}”? Students will no longer see it.`)) return;

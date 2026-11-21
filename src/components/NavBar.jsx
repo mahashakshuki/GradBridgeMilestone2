@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -27,8 +27,10 @@ export default function NavBar() {
 
   const handleLogout = () => {
     close();
-    logout();
-    navigate('/', { state: { message: 'You have been logged out.' } });
+    startTransition(() => {
+      navigate('/', { replace: true, state: { message: 'You have been logged out.' } });
+      logout();
+    });
   };
 
   return (

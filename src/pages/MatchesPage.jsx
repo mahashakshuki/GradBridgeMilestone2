@@ -5,8 +5,8 @@ import PageHeader from '../components/PageHeader';
 import ProgramCard from '../components/ProgramCard';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/mockApi';
-import { buildExplanation, rankPrograms } from '../utils/matching';
+import { api } from '../services/api';
+import { buildExplanation } from '../utils/matching';
 import { useAsync } from '../utils/useAsync';
 
 const MIN_SCORES = [
@@ -17,19 +17,19 @@ const MIN_SCORES = [
 
 /** Ranked list of programs for the logged-in student, with explanations and gaps. */
 export default function MatchesPage() {
-  const { profile, profileReady } = useAuth();
-  const { data: programs, loading, error, reload } = useAsync(() => api.listPrograms(), []);
+  const { profile, profileReady, profileError } = useAuth();
+  const { data: matches, loading, error, reload } = useAsync(() => profile ? api.getMatches() : Promise.resolve([]), [profile]);
   const [minScore, setMinScore] = useState(0);
   const [hideClosed, setHideClosed] = useState(true);
 
   const ranked = useMemo(() => {
-    if (!programs || !profile) return [];
-    return rankPrograms(profile, programs)
+    return (matches || [])
       .filter((m) => m.score >= minScore)
-      .filter((m) => !hideClosed || !m.gaps.some((g) => g.includes('deadline for this intake has passed')));
-  }, [programs, profile, minScore, hideClosed]);
+      .filter((m) => !hideClosed || !m.closed);
+  }, [matches, minScore, hideClosed]);
 
   if (!profileReady) return <div className="container"><LoadingState label="Loading your profile…" /></div>;
+  if (profileError) return <div className="container"><ErrorState error={profileError} /></div>;
   if (!profile) {
     return (
       <>

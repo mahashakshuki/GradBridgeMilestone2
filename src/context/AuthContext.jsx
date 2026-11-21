@@ -1,105 +1,101 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 
 const AuthContext = createContext(null);
-const SESSION_KEY = 'gb_session';
+const emptySaved = [];
 
-function loadSession() {
-  try {
-    return JSON.parse(sessionStorage.getItem(SESSION_KEY)) || null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Holds the logged-in user plus student data (profile, saved programs)
- * that several pages share.
- */
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(loadSession);
-  const [profile, setProfile] = useState(null);
-  const [saved, setSaved] = useState([]);
-  const [profileReady, setProfileReady] = useState(false);
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(() => !api.hasSession());
+  const [studentData, setStudentData] = useState(null);
+  const studentId = user?.role === 'student' ? user.id : null;
+  const current = studentData?.id === studentId ? studentData : null;
+  const profile = current?.profile ?? null;
+  const saved = current?.saved ?? emptySaved;
+  const profileReady = Boolean(current);
+  const profileError = current?.profileError ?? null;
 
   useEffect(() => {
-    try {
-      if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
-      else sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      /* ignore */
-    }
-  }, [user]);
-
-  // Load student data whenever a student logs in.
-  useEffect(() => {
-    if (user?.role !== 'student') {
-      setProfile(null);
-      setSaved([]);
-      setProfileReady(false);
-      return;
-    }
     let active = true;
-    setProfileReady(false);
-    Promise.all([api.getProfile(user.id), api.getSaved(user.id)])
-      .then(([p, s]) => {
-        if (active) {
-          setProfile(p);
-          setSaved(s);
-        }
-      })
-      .catch(() => {
-        /* pages show their own error states */
-      })
-      .finally(() => active && setProfileReady(true));
+    const onExpired = () => {
+      setUser(null);
+      setStudentData(null);
+    };
+    window.addEventListener('gradbridge:session-ended', onExpired);
+    if (api.hasSession()) {
+      api.me().then((account) => {
+        if (active && api.hasSession()) setUser((existing) => existing ?? account);
+      }).catch(() => {}).finally(() => {
+        if (active) setAuthReady(true);
+      });
+    }
     return () => {
       active = false;
+      window.removeEventListener('gradbridge:session-ended', onExpired);
     };
-  }, [user]);
+  }, []);
+
+  useEffect(() => {
+    if (!studentId) return;
+    let active = true;
+    Promise.allSettled([api.getProfile(), api.getSaved()]).then(([p, s]) => {
+      if (active) setStudentData((existing) => existing?.id === studentId ? {
+        id: studentId, profile: p.value ?? null, profileError: p.reason ?? null, saved: s.value ?? [], ...existing,
+      } : { id: studentId, profile: p.value ?? null, profileError: p.reason ?? null, saved: s.value ?? [] });
+    });
+    return () => { active = false; };
+  }, [studentId]);
 
   const login = useCallback(async (credentials) => {
-    const u = await api.login(credentials);
-    setUser(u);
-    return u;
+    const account = await api.login(credentials);
+    setStudentData(null);
+    setUser(account);
+    return account;
   }, []);
 
   const register = useCallback(async (data) => {
-    const u = await api.register(data);
-    setUser(u);
-    return u;
+    const account = await api.register(data);
+    setStudentData(null);
+    setUser(account);
+    return account;
   }, []);
 
-  const logout = useCallback(() => setUser(null), []);
+  const logout = useCallback(() => {
+    void api.logout().catch(() => {});
+    setUser(null);
+    setStudentData(null);
+  }, []);
 
-  const saveProfile = useCallback(
-    async (p) => {
-      const result = await api.updateProfile(user.id, p);
-      setProfile(result);
-      return result;
-    },
-    [user],
-  );
+  const updateStudentData = useCallback((changes) => {
+    setStudentData((existing) => ({ ...(existing?.id === studentId ? existing : {}), id: studentId, ...changes }));
+  }, [studentId]);
 
-  const toggleSaved = useCallback(
-    async (programId) => {
-      const next = await api.toggleSaved(user.id, programId);
-      setSaved(next);
-      return next;
-    },
-    [user],
-  );
+  const saveProfile = useCallback(async (data) => {
+    const result = await api.updateProfile(data);
+    updateStudentData({ profile: result, profileError: null });
+    return result;
+  }, [updateStudentData]);
 
-  const isSaved = useCallback((programId) => saved.some((s) => s.programId === programId), [saved]);
+  const toggleSaved = useCallback(async (programId) => {
+    const isCurrentlySaved = saved.some((item) => item.programId === programId);
+    await api.setSaved(programId, !isCurrentlySaved);
+    const item = isCurrentlySaved ? null : await api.getSavedItem(programId);
+    setStudentData((existing) => {
+      if (existing?.id !== studentId) return existing;
+      const remaining = (existing.saved ?? emptySaved).filter((entry) => entry.programId !== programId);
+      return { ...existing, saved: item ? [item, ...remaining] : remaining };
+    });
+  }, [saved, studentId]);
 
+  const isSaved = useCallback((programId) => saved.some((item) => item.programId === programId), [saved]);
   const value = useMemo(
-    () => ({ user, profile, profileReady, saved, login, register, logout, saveProfile, toggleSaved, isSaved }),
-    [user, profile, profileReady, saved, login, register, logout, saveProfile, toggleSaved, isSaved],
+    () => ({ user, authReady, profile, profileReady, profileError, saved, login, register, logout, saveProfile, toggleSaved, isSaved }),
+    [user, authReady, profile, profileReady, profileError, saved, login, register, logout, saveProfile, toggleSaved, isSaved],
   );
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');

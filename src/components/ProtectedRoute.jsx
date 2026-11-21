@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { LoadingState } from './StatusViews';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -6,9 +7,10 @@ import { useAuth } from '../context/AuthContext';
  * a logged-in user with the wrong role goes to their own home page.
  */
 export default function ProtectedRoute({ role }) {
-  const { user } = useAuth();
+  const { user, authReady } = useAuth();
   const location = useLocation();
 
+  if (!authReady) return <LoadingState label="Checking your session…" />;
   if (!user) {
     return (
       <Navigate

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { SelectField, TextArea, TextField } from '../components/FormFields';
 import { ErrorState, FormAlert, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { maxLength, minLength, required, validate } from '../utils/validation';
 import { useAsync } from '../utils/useAsync';
 
@@ -18,7 +18,7 @@ const RULES = {
 
 export default function InquiryFormPage() {
   const { id } = useParams();
-  const { user, profile } = useAuth();
+  const { profile } = useAuth();
   const { data: program, loading, error, reload } = useAsync(() => api.getProgram(id), [id]);
   const [values, setValues] = useState({ topic: '', subject: '', message: '' });
   const [errors, setErrors] = useState({});
@@ -54,7 +54,7 @@ export default function InquiryFormPage() {
     }
     setStatus({ state: 'sending', message: '' });
     try {
-      await api.sendInquiry({ ...values, programId: program.id, studentId: user.id, studentName: user.name });
+      await api.sendInquiry({ ...values, programId: program.id });
       setStatus({ state: 'sent', message: '' });
     } catch (err) {
       setStatus({ state: 'error', message: err.message });

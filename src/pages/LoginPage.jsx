@@ -53,9 +53,6 @@ export default function LoginPage() {
     }
   };
 
-  const fillDemo = (role) =>
-    setValues({ email: role === 'school' ? 'school@demo.edu' : 'student@demo.edu', password: 'Demo1234' });
-
   return (
     <div className="container py-5">
       <div className="row justify-content-center">
@@ -84,16 +81,6 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="card mt-3 border-warning-subtle bg-warning-subtle">
-            <div className="card-body small">
-              <span className="badge text-bg-warning me-1">Mock data</span>
-              Demo accounts (password <code>Demo1234</code>):
-              <div className="d-flex flex-wrap gap-2 mt-2">
-                <button type="button" className="btn btn-sm btn-light" onClick={() => fillDemo('student')}>Fill student demo</button>
-                <button type="button" className="btn btn-sm btn-light" onClick={() => fillDemo('school')}>Fill school demo</button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

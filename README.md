@@ -1,133 +1,56 @@
-# GradBridge: Frontend (Milestone 1)
+# GradBridge · Milestone 2
 
-CSCE 4502 Design of Web-based Systems, Fall 2026
-Team: Mariam El Shahawy · Maha Shakshuki · Habiba Seif
+CSCE450201 Design of Web-based Systems · Fall 2026
 
-GradBridge helps undergraduate students find master's programs that fit them. A student builds a profile once.
-The app then ranks programs with a transparent scoring function, explains every match, lists the gaps, and lets the
-student try "what if" changes. Students can save programs and contact schools. Schools manage their own listings
-and answer inquiries.
+GradBridge helps undergraduate students find master's programs, compare matches, save listings, and contact schools. School accounts publish listings and reply to inquiries. The React and Bootstrap interface uses an Express REST API backed by PostgreSQL.
 
-> **Mock data notice (Milestone 1):** there is no backend yet. Programs, accounts, profiles, saved programs and
-> inquiries are **sample data** stored in the browser's `localStorage` through `src/services/mockApi.js`. The
-> mock API adds a 500 ms delay so loading states are visible. Every page that uses this data is labelled
-> "Mock data" in the footer. In Milestone 2 the mock API is replaced by the real REST API, and CV extraction and
-> match explanations move to the AI service.
+## Local setup on Windows
 
----
+Prerequisites include Node.js 20.19+ or 22.12+, npm, and PostgreSQL 13+. The local configuration uses host `127.0.0.1`, port `5433`, database `gradbridge_db`, and user `postgres`.
 
-## Tech stack and versions
+Run these commands from the repository root in PowerShell.
 
-| Dependency | Version |
-|---|---|
-| Node.js | 20.19+ or 22.12+ (developed on 22) |
-| React / React DOM | 19.3.1 |
-| React Router (`react-router-dom`) | 7.18.5 |
-| Bootstrap (CSS framework) | 5.3.9 |
-| Vite (build tool) | 8.3.8 |
-| oxlint (linter) | 1.93.0 |
-
-Exact versions are locked in `package-lock.json`.
-
-## Installation and startup
-
-```bash
-# 1. Install dependencies (uses the exact versions in package-lock.json)
-npm ci            # or: npm install
-
-# 2. Start the development server
-npm run dev       # open http://localhost:5173
-
-# 3. Production build + local preview (optional)
-npm run build
-npm run preview   # open http://localhost:4173
-
-# Lint
-npm run lint
+```powershell
+npm.cmd ci
+npm.cmd --prefix Backend ci
+Copy-Item Backend/.env.example Backend/.env
 ```
 
-## Deployment (GitHub Pages)
+Edit `Backend/.env` locally. Set `PGPASSWORD` to your PostgreSQL login password and `JWT_SECRET` to a random value of at least 32 bytes. For example, run `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"` locally and paste the generated value into the file. Keep the file private. If PostgreSQL reports that the database is missing, create `gradbridge_db` using pgAdmin or `createdb` before proceeding.
 
-Live site: **https://habibaseif.github.io/GradBridge/**
-
-Every push to `main` runs `.github/workflows/deploy.yml`, which builds the app and publishes the result to the
-`gh-pages` branch. GitHub Pages serves the site from that branch. The workflow passes the repository name as `BASE_PATH`, so React Router and
-asset URLs work under that sub-path. `404.html` is a copy of `index.html`, so links to inner pages (for example
-`/matches`) still load when opened directly or refreshed.
-
-If the site does not appear, open **Settings → Pages** and set **Source** to *Deploy from a branch*, branch
-`gh-pages`, folder `/ (root)`.
-
-### Demo accounts
-
-| Role | Email | Password |
-|---|---|---|
-| Student (profile pre-filled) | `student@demo.edu` | `Demo1234` |
-| School (Northbridge University) | `school@demo.edu` | `Demo1234` |
-
-The login page has "Fill student demo" and "Fill school demo" buttons. You can also register a new account.
-
-### Demo controls (footer)
-
-- **Simulate server error**: every mock request fails, so you can show error states and the **Try again** button.
-- **Reset demo data**: clears the browser data and restores the original sample data.
-
----
-
-## Acceptance check walkthrough
-
-1. **Complete navigation path:** Home → *Log in* (student demo) → **My matches** → *View details* on a program →
-   *Contact the school* → fill the form → **Inquiry sent** → *View my inquiries*.
-2. **Valid form submission:** the inquiry form above, or **Profile** → change GPA → *Save changes* → green
-   success message.
-3. **Invalid input gives useful feedback:** submit *Log in*, *Sign up*, *Profile*, *Contact school* or
-   *Add program* empty or with bad values (e.g. GPA `4.6`, email `abc`, a short password, a past deadline). Each
-   field shows its own message, a summary alert appears, and focus moves to the first invalid field.
-4. **Responsive:** the layout works at about 375 px, 768 px and 1440 px. See `screenshots/`.
-5. **Loading / empty / error / success states:** spinners on every data load; empty states on Saved, Inquiries,
-   no search results and no school programs; error state with retry via *Simulate server error*; success alerts
-   after saving or sending.
-
-## Project structure
-
-```
-src/
-├── main.jsx                 # Entry: BrowserRouter + AuthProvider + Bootstrap CSS
-├── App.jsx                  # Route table
-├── components/              # Reusable UI (see docs/COMPONENTS_AND_ROUTES.md)
-├── context/AuthContext.jsx  # Logged-in user, student profile, saved programs
-├── data/mockPrograms.js     # MOCK DATA: programs, schools, demo users
-├── pages/                   # One component per routed view
-├── services/mockApi.js      # MOCK API: async functions with delay and simulated errors
-├── styles/app.css           # Theme and small overrides on top of Bootstrap
-└── utils/
-    ├── matching.js          # Transparent weighted scoring + gap analysis
-    ├── validation.js        # Reusable form validators
-    ├── format.js            # Money and date formatting
-    └── useAsync.js          # Hook for { data, loading, error, reload }
-docs/COMPONENTS_AND_ROUTES.md
-screenshots/                 # 375 / 768 / 1440 px captures
+```powershell
+npm.cmd --prefix Backend run inspect
+npm.cmd --prefix Backend run migrate
+npm.cmd --prefix Backend start
 ```
 
-## Accessibility
+The inspection command lists table and column metadata. The migration repeats that inspection, then applies versioned SQL within a transaction using a PostgreSQL advisory lock. The API uses the dedicated `gradbridge` schema. Existing tables in other schemas remain available with their data. Importing existing records requires an explicit mapping for the local schema and password hashes. An existing `gradbridge` schema without a migration history requires review. Re-running the migration after version 1 has been recorded is safe.
 
-- Semantic landmarks (`header`, `nav`, `main`, `footer`), a "Skip to main content" link, and focus moved to
-  `<main>` after each route change.
-- Every input has a `<label>`. Errors are linked with `aria-describedby` and `aria-invalid`. Status messages use
-  `role="alert"` or `aria-live`.
-- A high-contrast orange focus outline on all interactive elements (`:focus-visible`).
-- Match scores and deadlines are shown in text as well as colour ("Strong fit", "25 days left").
-- Respects `prefers-reduced-motion`.
+In a second terminal, run `npm.cmd run dev` and open `http://localhost:5173`. Vite dev and preview proxy `/api` to `http://127.0.0.1:3001`. If you change the API port locally, update the proxy or set `VITE_API_BASE` before starting Vite and allow the frontend origin in `CORS_ORIGINS`. A deployed static frontend needs a reachable HTTPS API via a same-origin proxy or a build-time `VITE_API_BASE` such as `https://api.example.org/api`.
 
-## Matching logic (summary)
+## Optional synthetic data
 
-Score out of 100: **Field 35 · GPA 25 · English test 15 · Location 10 · Budget 10 · Deadline 5**. Each criterion
-records a reason (what fits) or a gap (what is missing). The What-if simulator reruns the same function with
-changed values. Scores are guidance, not predictions of admission.
+Set `SEED_PASSWORD` locally in `Backend/.env` to an 8–72-byte demo-only password with at least one letter and one digit. Then run `npm.cmd --prefix Backend run seed`. You can sign in as `student@demo.example` or `school@demo.example` with that value. The seed creates one student profile and two programs, and stops if either seed account is present. You can also register your own accounts from the UI.
 
-## Known limitations (planned for Milestone 2)
+## Verification
 
-- No real backend, authentication or password hashing. Sessions are kept in `sessionStorage` for the demo.
-- CV upload checks the file type and size, but the extraction returns fixed sample values.
-- Match explanations are rule-based sentences. An LLM will write them in Milestone 2.
-- Registering a new school links it to the sample school "Northbridge University" so the dashboard has data.
+```powershell
+npm.cmd --prefix Backend test
+npm.cmd run lint
+npm.cmd run build
+```
+
+For integration tests, create a dedicated PostgreSQL database named `gradbridge_test` using pgAdmin or `createdb`. The suite generates synthetic accounts, uses fresh identifiers on each run, and applies the schema automatically. It keeps fixtures in the test database between runs.
+
+```powershell
+$env:GRADBRIDGE_TEST_DB = 'gradbridge_test'
+npm.cmd --prefix Backend run test:db
+```
+
+The suite uses the PostgreSQL settings in `Backend/.env` or overrides supplied in the process environment. `GRADBRIDGE_TEST_DB` selects the test database independently of `PGDATABASE`.
+
+To demonstrate the advanced feature, sign in as the synthetic student, open **My matches**, and examine the score breakdown, reasons, and gaps. Open **What-if** and lower the GPA from 3.50 to 3.00. The seeded Data Science listing loses 25 GPA points. Reset the simulation to see the original ranking. The saved profile keeps its original GPA.
+
+The student and school accounts exercise business CRUD across programs, student profiles, saved programs, and inquiries. The PostgreSQL entities, auth lifecycle, endpoint contracts, and score criteria are listed in the [API and matching reference](docs/API.md). The CV panel retains the prototype's sample pre-fill behavior, with the selected file kept in the browser. Milestone 1 screenshots are in `screenshots/`.
+
+Team members listed in the existing project documentation are Mariam El Shahawy, Maha Shakshuki, and Habiba Seif.

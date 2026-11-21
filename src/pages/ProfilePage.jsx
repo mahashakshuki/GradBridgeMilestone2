@@ -5,7 +5,7 @@ import { CheckboxGroup, SelectField, TextField } from '../components/FormFields'
 import { ErrorState, FormAlert, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { COUNTRIES, FIELDS, INTERESTS } from '../data/mockPrograms';
-import { api } from '../services/mockApi';
+import { api } from '../services/api';
 import { numberRange, required, validate } from '../utils/validation';
 import { useAsync } from '../utils/useAsync';
 
@@ -25,7 +25,7 @@ const RULES = {
 /** Wrapper: loads the saved profile, then renders the form with it. */
 export default function ProfilePage() {
   const { user } = useAuth();
-  const { data, loading, error, reload } = useAsync(() => api.getProfile(user.id), [user.id]);
+  const { data, loading, error, reload } = useAsync(() => api.getProfile(), [user.id]);
   const { state } = useLocation();
 
   return (
@@ -35,7 +35,7 @@ export default function ProfilePage() {
         {state?.message && <FormAlert type="info">{state.message}</FormAlert>}
         {loading && <LoadingState label="Loading your profile…" />}
         {error && <ErrorState error={error} onRetry={reload} />}
-        {!loading && !error && <ProfileForm initial={{ ...EMPTY, ...(data || {}) }} isNew={!data} />}
+        {!loading && !error && <ProfileForm initial={{ ...EMPTY, ...(data || {}), ielts: data?.ielts ?? '', toefl: data?.toefl ?? '', budget: data?.budget ?? '' }} isNew={!data} />}
       </div>
     </>
   );
@@ -87,7 +87,7 @@ function ProfileForm({ initial, isNew }) {
       };
       setValues(next);
       setErrors(validate(next, RULES));
-      setCv((c) => ({ ...c, state: 'done', message: 'We filled in your major, GPA, IELTS score and interests. Please review them before saving.' }));
+      setCv((c) => ({ ...c, state: 'done', message: 'Sample major, GPA, IELTS score and interests filled in. Review them before saving.' }));
     } catch (e) {
       setCv((c) => ({ ...c, state: 'error', message: e.message }));
     }
@@ -123,7 +123,7 @@ function ProfileForm({ initial, isNew }) {
           <div className="card-body">
             <h2 id="cv-heading" className="h5">Upload your CV <span className="badge text-bg-warning align-middle">Mock</span></h2>
             <p className="small text-secondary">
-              We read your CV and pre-fill the form. In this prototype the extraction is simulated; Milestone 2 connects it to the AI service.
+              Try pre-filling the form with sample values. Your file stays in your browser.
             </p>
             <label htmlFor="cv" className="form-label">CV file (PDF or DOCX, max 5 MB)</label>
             <input id="cv" type="file" accept=".pdf,.docx" className={`form-control ${cv.state === 'error' ? 'is-invalid' : ''}`}
@@ -131,11 +131,11 @@ function ProfileForm({ initial, isNew }) {
             <div id="cv-status" aria-live="polite" className="mt-2 small">
               {cv.state === 'error' && <span className="text-danger">{cv.message}</span>}
               {cv.state === 'done' && <span className="text-success">✓ {cv.message}</span>}
-              {cv.state === 'reading' && <span><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Reading your CV…</span>}
+              {cv.state === 'reading' && <span><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Loading sample values…</span>}
             </div>
             <button type="button" className="btn btn-outline-primary w-100 mt-2" onClick={extractCv}
               disabled={!cv.file || cv.state === 'reading'}>
-              Fill profile from CV
+              Fill with sample values
             </button>
           </div>
         </section>
