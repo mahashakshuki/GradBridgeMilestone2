@@ -42,7 +42,10 @@ export function scoreProgram(profile, program, today = new Date()) {
 
   // 2. GPA
   const gpa = parseFloat(profile.gpa);
-  if (Number.isNaN(gpa)) {
+  if (!Number.isFinite(program.minGpa)) {
+    breakdown.gpa = 0;
+    gaps.push('The minimum GPA is unavailable.');
+  } else if (Number.isNaN(gpa)) {
     breakdown.gpa = 0;
     gaps.push(`Minimum GPA is ${program.minGpa.toFixed(1)}; your GPA is not listed.`);
   } else if (gpa >= program.minGpa) {
@@ -60,7 +63,10 @@ export function scoreProgram(profile, program, today = new Date()) {
   const req = program.languageReq;
   const ielts = parseFloat(profile.ielts);
   const toefl = parseFloat(profile.toefl);
-  if (!req) {
+  if (req === undefined) {
+    breakdown.language = 0;
+    gaps.push('English test requirements are unavailable.');
+  } else if (!req) {
     breakdown.language = WEIGHTS.language;
     reasons.push('No English test is required.');
   } else if ((!Number.isNaN(ielts) && ielts >= req.ielts) || (!Number.isNaN(toefl) && toefl >= req.toefl)) {
@@ -88,7 +94,10 @@ export function scoreProgram(profile, program, today = new Date()) {
 
   // 5. Budget
   const budget = parseFloat(profile.budget);
-  if (Number.isNaN(budget) || budget <= 0) {
+  if (!Number.isFinite(program.tuition)) {
+    breakdown.budget = 0;
+    gaps.push('Annual tuition is unavailable.');
+  } else if (Number.isNaN(budget) || budget <= 0) {
     breakdown.budget = WEIGHTS.budget;
   } else if (program.tuition <= budget) {
     breakdown.budget = WEIGHTS.budget;

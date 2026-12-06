@@ -196,3 +196,28 @@ test('matching uses persisted profile and supplies ranked scores and explanation
   assert.ok(matches.every((entry, index) => !index || entry.score <= matches[index - 1].score));
   await as('school', '/matches', { status: 403 });
 });
+
+test('readiness is authenticated, private, persistent and simulation is non-mutating', async () => {
+  const created = await as('school', '/programs', { method: 'POST', status: 201, body: { ...listing, languageReq: { ielts: 7, toefl: 95 } } });
+  const path = '/programs/' + created.id + '/readiness';
+  await call(path, { status: 401 });
+  await as('school', path, { status: 403 });
+  await as('student', '/profile', { method: 'PUT', body: { ...profile, ielts: 6.5 } });
+  const before = await as('student', path);
+  assert.equal(before.criteria.find(c => c.key === 'language').status, 'not_met');
+  const other = await as('otherStudent', path + '?studentId=' + accounts.student.user.id);
+  assert.equal(other.criteria.find(c => c.key === 'language').status, 'unknown');
+  const scenario = await as('student', path + '/simulate', { method: 'POST', body: { ielts: 7 } });
+  assert.equal(scenario.criteria.find(c => c.key === 'language').status, 'met');
+  assert.ok(scenario.score > before.score);
+  assert.equal((await as('student', '/profile')).ielts, 6.5);
+  await as('student', path + '/simulate', { method: 'POST', body: { gpa: 5 }, status: 400 });
+  await as('student', path + '/simulate', { method: 'POST', body: { studentId: accounts.otherStudent.user.id }, status: 400 });
+  await call(path + '/simulate', { method: 'POST', body: { ielts: 7 }, status: 401 });
+  const { rows: [snapshot] } = await db.query('SELECT result FROM gradbridge.readiness_results WHERE student_id = $1 AND program_id = $2', [accounts.student.user.id, created.id]);
+  assert.equal(snapshot.result.criteria.find(c => c.key === 'language').status, 'not_met');
+  await as('student', '/profile', { method: 'DELETE', status: 204 });
+  assert.equal((await db.query('SELECT 1 FROM gradbridge.readiness_results WHERE student_id = $1', [accounts.student.user.id])).rowCount, 0);
+  await as('school', '/programs/' + created.id, { method: 'DELETE', status: 204 });
+  await as('student', path, { status: 404 });
+});
