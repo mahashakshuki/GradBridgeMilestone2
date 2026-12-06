@@ -53,6 +53,41 @@ function installResources(app, db, authorize) {
     const result = await db.query(programs + ' AND p.id = $1', [v.id(req.params.id)]);
     res.json(programView(found(result, 'NOT_FOUND')));
   });
+  // Read only the authenticated student's profile; never take a student ID from the client.
+  async function readiness(req, res, simulate = false) {
+    const programId = v.id(req.params.id);
+    const row = found(await db.query(programs + ' AND p.id = $1', [programId]), 'NOT_FOUND');
+    const { rows: [savedProfile] } = await db.query(
+      'SELECT details FROM gradbridge.student_profiles WHERE student_id = $1', [req.user.id]);
+    let profile = savedProfile?.details ?? {};
+    if (simulate) {
+      const overrides = v.object(req.body);
+      const allowed = { gpa: 4, ielts: 9, budget: 200000 };
+      for (const key of Object.keys(overrides)) {
+        if (!Object.hasOwn(allowed, key)) throw new v.HttpError(400, 'Invalid scenario field.');
+        const value = overrides[key];
+        if (value === null && key !== 'gpa') continue;
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > allowed[key]) {
+          throw new v.HttpError(400, 'Invalid scenario ' + key + '.');
+        }
+      }
+      profile = { ...profile, ...overrides };
+    }
+    const { evaluateEligibility } = await import('./readiness.mjs');
+    const result = evaluateEligibility(profile, row.details);
+    if (!simulate && savedProfile) {
+      // Store only the latest actual evaluation; scenarios never persist.
+      await db.query(`
+        INSERT INTO gradbridge.readiness_results (student_id, program_id, result)
+        SELECT student_id, $2, $3 FROM gradbridge.student_profiles WHERE student_id = $1
+        ON CONFLICT (student_id, program_id) DO UPDATE SET result = EXCLUDED.result, evaluated_at = now()
+      `, [req.user.id, programId, result]);
+    }
+    res.json({ ...result, programId, simulated: simulate, hasProfile: Boolean(savedProfile) });
+  }
+  app.get('/api/programs/:id/readiness', student, (req, res) => readiness(req, res));
+  app.post('/api/programs/:id/readiness/simulate', student, (req, res) => readiness(req, res, true));
+
   app.post('/api/programs', school, async (req, res) => {
     const { rows: [row] } = await db.query(`
       INSERT INTO gradbridge.programs (school_id, details) VALUES ($1, $2) RETURNING *

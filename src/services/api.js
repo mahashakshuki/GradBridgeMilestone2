@@ -66,6 +66,8 @@ export const api = {
   },
   listPrograms: () => request('/programs'),
   getProgram: (id) => request(byId('/programs', id)),
+  getReadiness: (id) => privateRequest(byId('/programs', id) + '/readiness'),
+  simulateReadiness: (id, changes) => privateRequest(byId('/programs', id) + '/readiness/simulate', 'POST', changes),
   saveProgram: ({ id, ...body }) => privateRequest(id ? byId('/programs', id) : '/programs', id ? 'PUT' : 'POST', body),
   deleteProgram: (id) => privateRequest(byId('/programs', id), 'DELETE'),
   getProfile: () => privateRequest('/profile'),

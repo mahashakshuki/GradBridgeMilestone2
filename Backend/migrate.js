@@ -34,6 +34,12 @@ async function migrate(pool, { inspectOnly = false, log = console } = {}) {
         const { rowCount } = await client.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 1');
         if (!rowCount) throw new Error('Unrecognized migration history. Review the schema before migrating.');
       }
+      const { rowCount: readinessVersion } = await client.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 2');
+      if (!readinessVersion) {
+        const sql = await readFile(path.join(__dirname, 'migrations/002-readiness.sql'), 'utf8');
+        await client.query(sql);
+        await client.query('INSERT INTO gradbridge.schema_migrations VALUES (2)');
+      }
     }
     await client.query('COMMIT');
   } catch (error) {

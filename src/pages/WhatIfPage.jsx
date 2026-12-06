@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
+import { ReadinessResults } from '../components/ReadinessPanel';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -44,6 +45,25 @@ export default function WhatIfPage() {
     );
   }
   return <WhatIfSimulator profile={profile} />;
+}
+
+function FocusedReadiness({ programId, gpa, ielts, budget }) {
+  const baseline = useAsync(() => api.getReadiness(programId), [programId]);
+  const scenario = useAsync(() => new Promise((resolve, reject) => {
+    setTimeout(() => api.simulateReadiness(programId, { gpa, ielts, budget }).then(resolve, reject), 150);
+  }), [programId, gpa, ielts, budget]);
+  const error = baseline.error || scenario.error;
+  return (
+    <section className="card mb-4" aria-label="Simulated admission readiness">
+      <div className="card-body">
+        <h2 className="h5">Simulated admission readiness</h2>
+        <p className="small text-secondary">Compare the actual checklist with your slider changes. Nothing in your profile is saved.</p>
+        {baseline.loading || scenario.loading ? <LoadingState label="Evaluating scenario…" /> : error ?
+          <ErrorState error={error} onRetry={() => { baseline.reload(); scenario.reload(); }} /> :
+          baseline.data && scenario.data && <ReadinessResults result={scenario.data} baseline={baseline.data} />}
+      </div>
+    </section>
+  );
 }
 
 function WhatIfSimulator({ profile }) {
@@ -117,6 +137,9 @@ function WhatIfSimulator({ profile }) {
                     ? <>With these changes, <strong>{improved}</strong> program{improved > 1 ? 's' : ''} would score higher for you.</>
                     : 'Change a value on the left to compare.'}
                 </p>
+                {focusId && programs?.some((program) => program.id === focusId) && (
+                  <FocusedReadiness key={focusId} programId={focusId} gpa={gpa} ielts={ieltsOn ? ielts : null} budget={budgetOn ? budget : null} />
+                )}
                 <div className="table-responsive">
                   <table className="table align-middle whatif-table">
                     <caption className="visually-hidden">Ranking before and after your changes</caption>

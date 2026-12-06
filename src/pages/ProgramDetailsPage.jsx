@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import DeadlineText from '../components/DeadlineText';
 import FitDetails from '../components/FitDetails';
+import ReadinessPanel from '../components/ReadinessPanel';
 import MatchScore from '../components/MatchScore';
 import SaveButton from '../components/SaveButton';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
@@ -45,7 +46,7 @@ export default function ProgramDetailsPage() {
             {program.degreeType} · {program.city}, {program.country} · {program.durationMonths} months
           </p>
           <div className="d-flex flex-wrap gap-1 mb-3">
-            {program.tags.map((t) => <span key={t} className="badge rounded-pill text-bg-light border">{t}</span>)}
+            {(program.tags || []).map((t) => <span key={t} className="badge rounded-pill text-bg-light border">{t}</span>)}
           </div>
           <p>{program.description}</p>
 
@@ -53,13 +54,15 @@ export default function ProgramDetailsPage() {
           <div className="table-responsive">
             <table className="table table-sm align-middle">
               <tbody>
-                <tr><th scope="row" className="w-50">Minimum GPA (4.0 scale)</th><td>{program.minGpa.toFixed(1)}</td></tr>
-                <tr><th scope="row">English test</th><td>{req ? `IELTS ${req.ielts} or TOEFL iBT ${req.toefl}` : 'Not required'}</td></tr>
-                <tr><th scope="row">Tuition per year</th><td>{formatMoney(program.tuition)}</td></tr>
+                <tr><th scope="row" className="w-50">Minimum GPA (4.0 scale)</th><td>{Number.isFinite(program.minGpa) ? program.minGpa.toFixed(1) : 'Unknown'}</td></tr>
+                <tr><th scope="row">English test</th><td>{req ? `IELTS ${req.ielts ?? 'unknown'} or TOEFL iBT ${req.toefl ?? 'unknown'}` : req === null ? 'Not required' : 'Unknown'}</td></tr>
+                <tr><th scope="row">Tuition per year</th><td>{Number.isFinite(program.tuition) ? formatMoney(program.tuition) : 'Unknown'}</td></tr>
                 <tr><th scope="row">Application deadline</th><td><DeadlineText deadline={program.deadline} /></td></tr>
               </tbody>
             </table>
           </div>
+
+          {user?.role === 'student' && <ReadinessPanel key={user.id + ':' + program.id} programId={program.id} profile={profile} />}
 
           {match && (
             <section className="card mt-4" aria-labelledby="fit-heading">
