@@ -1,3 +1,4 @@
+import { CompareSelection } from '../components/CompareControls';
 import { useMemo } from 'react';
 import PageHeader from '../components/PageHeader';
 import ProgramCard from '../components/ProgramCard';
@@ -18,7 +19,7 @@ export default function SavedPage() {
     return saved
       .map((s) => ({ ...s, program: programs.find((p) => p.id === s.programId) }))
       .filter((s) => s.program)
-      .sort((a, b) => a.program.deadline.localeCompare(b.program.deadline));
+      .sort((a, b) => (a.program.deadline ?? '9999').localeCompare(b.program.deadline ?? '9999'));
   }, [programs, saved]);
 
   const upcoming = items.filter((i) => daysUntil(i.program.deadline) >= 0);
@@ -27,6 +28,7 @@ export default function SavedPage() {
     <>
       <PageHeader title="Saved programs" subtitle="Your shortlist, sorted by the nearest deadline." />
       <div className="container">
+        <CompareSelection />
         {loading && <LoadingState label="Loading your shortlist…" />}
         {error && <ErrorState error={error} onRetry={reload} />}
         {!loading && !error && items.length === 0 && (

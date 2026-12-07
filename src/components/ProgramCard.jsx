@@ -1,3 +1,4 @@
+import { CompareButton } from './CompareControls';
 import { Link } from 'react-router-dom';
 import MatchScore from './MatchScore';
 import SaveButton from './SaveButton';
@@ -31,9 +32,9 @@ export default function ProgramCard({ program, match, wide = false, children }) 
           <dt>Field</dt>
           <dd>{program.field}</dd>
           <dt>Tuition / yr</dt>
-          <dd>{formatMoney(program.tuition)}</dd>
+          <dd>{Number.isFinite(program.tuition) ? formatMoney(program.tuition) : 'Unknown'}</dd>
           <dt>Min GPA</dt>
-          <dd>{program.minGpa.toFixed(1)}</dd>
+          <dd>{program.minGpa ?? 'Unknown'}</dd>
           <dt>Deadline</dt>
           <dd><DeadlineText deadline={program.deadline} /></dd>
         </dl>
@@ -45,6 +46,7 @@ export default function ProgramCard({ program, match, wide = false, children }) 
             View details<span className="visually-hidden"> for {program.title}</span>
           </Link>
           <SaveButton program={program} />
+          <CompareButton program={program} />
         </div>
       </div>
     </article>

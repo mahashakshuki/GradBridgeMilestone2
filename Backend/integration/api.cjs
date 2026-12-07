@@ -221,3 +221,83 @@ test('readiness is authenticated, private, persistent and simulation is non-muta
   await as('school', '/programs/' + created.id, { method: 'DELETE', status: 204 });
   await as('student', path, { status: 404 });
 });
+
+test('comparison preserves selected order and reports missing data', async () => {
+  const first = await publish();
+  const second = await publish();
+  const compare = '/programs/compare?ids=';
+  await db.query("UPDATE gradbridge.programs SET details = details - 'tuition' WHERE id = $1", [first.id]);
+  await call(compare + first.id + ',' + second.id, { status: 401 });
+  await as('student', compare + first.id + ',' + first.id.toUpperCase(), { status: 400 });
+  await as('student', compare + first.id + ',' + randomUUID(), { status: 404 });
+  await as('student', '/profile', { method: 'PUT', body: profile });
+  const result = await as('student', compare + second.id + ',' + first.id);
+  assert.deepEqual(result.items.map(({ program }) => program.id), [second.id, first.id]);
+  assert.equal(result.items[1].program.tuition, undefined);
+  assert.equal(result.items[1].match.breakdown.budget, 0);
+  assert.equal(result.weights.budget, 10);
+});
+
+test('catalog simulation changes readiness exactly at the minimum without saving', async () => {
+  const created = await as('school', '/programs', {
+    method: 'POST', status: 201, body: { ...listing, languageReq: { ielts: 7, toefl: 95 } },
+  });
+  await as('student', '/profile', { method: 'PUT', body: { ...profile, ielts: 6.5 } });
+  const simulate = (body, status = 200) => as('student', '/matches/simulate', { method: 'POST', body, status });
+  await simulate({ gpa: 4.1 }, 400);
+  const unchanged = await simulate({});
+  assert.ok(unchanged.every((entry) => entry.newRank === entry.oldRank && entry.score === entry.oldScore));
+  const scenario = await simulate({ ielts: 7 });
+  const match = scenario.find(({ program }) => program.id === created.id);
+  assert.equal(match.score - match.oldScore, 15);
+  assert.equal(match.changedCriteria[0].previousStatus, 'not_met');
+  assert.equal(match.changedCriteria[0].status, 'met');
+  assert.deepEqual(await simulate({ ielts: 7 }), scenario);
+  assert.equal((await as('student', '/profile')).ielts, 6.5);
+});
+
+test('advisor cites selected programs and cannot explain fabricated listings', async () => {
+  const program = await publish();
+  const ask = (message, programIds = []) => as('student', '/advisor/chat', { method: 'POST', body: { message, programIds } });
+  const result = await ask('Why is this a good fit?', [program.id]);
+  assert.deepEqual(result.items.map(({ id }) => id), [program.id]);
+  assert.equal(result.items[0].match.score, 100);
+  assert.deepEqual((await ask('Why is Fictitious University recommended?')).items, []);
+  assert.deepEqual((await ask('Why is this a good fit?', [randomUUID()])).items, []);
+  assert.deepEqual((await ask('What if IELTS is 10?')).items, []);
+  await call('/advisor/chat', { method: 'POST', body: { message: 'Top matches' }, status: 401 });
+});
+
+test('tracker orders urgent dates and isolates task CRUD by student and saved program', async () => {
+  const dueToday = new Date().toISOString().slice(0, 10);
+  const first = await as('school', '/programs', { method: 'POST', status: 201, body: { ...listing, deadline: dueToday } });
+  const second = await publish();
+  const unknown = await publish();
+  const overdue = await publish();
+  await db.query("UPDATE gradbridge.programs SET details = details - 'deadline' WHERE id = $1", [unknown.id]);
+  await db.query("UPDATE gradbridge.programs SET details = jsonb_set(details, '{deadline}', to_jsonb('2000-01-01'::text)) WHERE id = $1", [overdue.id]);
+  const add = '/tracker/programs/' + first.id + '/tasks';
+  const savedPath = '/saved-programs/' + first.id;
+  const overview = () => as('student', '/tracker/overview');
+  await as('student', add, { method: 'POST', body: { title: 'Send transcript' }, status: 404 });
+  for (const { id } of [first, second, unknown, overdue]) {
+    await as('student', '/saved-programs/' + id, { method: 'PUT', status: 201 });
+  }
+  await as('otherStudent', savedPath, { method: 'PUT', status: 201 });
+  const initial = await overview();
+  assert.deepEqual(initial.items.map((entry) => entry.status), ['urgent', 'upcoming', 'overdue', 'unknown']);
+  assert.equal(initial.items[0].days, 0);
+  const task = await as('student', add, { method: 'POST', body: { title: 'Send transcript' }, status: 201 });
+  const taskPath = '/tracker/tasks/' + task.id;
+  await as('otherStudent', taskPath, { method: 'PATCH', body: { completed: true }, status: 404 });
+  await as('otherStudent', taskPath, { method: 'DELETE', status: 404 });
+  assert.deepEqual((await as('otherStudent', '/tracker/overview')).items[0].tasks, []);
+  await as('student', taskPath, { method: 'PATCH', body: { title: 'Upload transcript', completed: true } });
+  assert.equal((await overview()).items.at(-1).status, 'completed');
+  await as('student', savedPath, { method: 'DELETE', status: 204 });
+  assert.ok(!(await overview()).items.some(({ id }) => id === first.id));
+  await as('student', savedPath, { method: 'PUT', status: 201 });
+  assert.equal((await overview()).items.at(-1).tasks[0].title, 'Upload transcript');
+  await as('student', taskPath, { method: 'DELETE', status: 204 });
+  assert.equal((await overview()).items[0].status, 'urgent');
+});

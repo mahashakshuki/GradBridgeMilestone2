@@ -1,3 +1,4 @@
+import { CompareSelection } from '../components/CompareControls';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
@@ -61,6 +62,7 @@ export default function ProgramsPage() {
     <>
       <PageHeader title="Programs" subtitle="Search master’s programs and filter by field, country and tuition." />
       <div className="container">
+        <CompareSelection />
         <form className="card card-body mb-4 shadow-sm" role="search" aria-label="Filter programs" onSubmit={(e) => e.preventDefault()}>
           <div className="row g-3 align-items-end">
             <div className="col-12 col-lg-4">

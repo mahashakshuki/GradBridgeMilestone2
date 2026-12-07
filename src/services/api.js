@@ -78,6 +78,13 @@ export const api = {
   listInquiries: () => privateRequest('/inquiries'),
   sendInquiry: (body) => privateRequest('/inquiries', 'POST', body),
   answerInquiry: (id, reply) => privateRequest(byId('/inquiries', id) + '/reply', 'PATCH', { reply }),
+  comparePrograms: (ids) => privateRequest('/programs/compare?ids=' + encodeURIComponent(ids.join(','))),
+  simulateMatches: (changes) => privateRequest('/matches/simulate', 'POST', changes),
+  askAdvisor: (message, programIds) => privateRequest('/advisor/chat', 'POST', { message, programIds }),
+  getTracker: () => privateRequest('/tracker/overview'),
+  addTask: (id, title) => privateRequest(byId('/tracker/programs', id) + '/tasks', 'POST', { title }),
+  updateTask: (id, changes) => privateRequest(byId('/tracker/tasks', id), 'PATCH', changes),
+  deleteTask: (id) => privateRequest(byId('/tracker/tasks', id), 'DELETE'),
   getMatches: () => privateRequest('/matches'),
   async parseCv(file) {
     if (!file) throw new Error('No file selected.');

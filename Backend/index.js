@@ -9,7 +9,7 @@ async function start() {
     secret: process.env.JWT_SECRET,
     origins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173').split(',').map((origin) => origin.trim()),
   });
-  const result = await db.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 2');
+  const result = await db.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 3');
   if (!result.rowCount) throw new Error('Run the database migration before starting the API.');
   const port = Number(process.env.PORT || 3001);
   const server = app.listen(port, '127.0.0.1', () => console.info(`GradBridge API listening on http://127.0.0.1:${port}`));
