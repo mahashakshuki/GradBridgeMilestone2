@@ -1,6 +1,7 @@
 import { startTransition, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ThemeToggle from './ThemeToggle';
 
 const STUDENT_LINKS = [
   { to: '/programs', label: 'Programs' },
@@ -64,6 +65,7 @@ export default function NavBar() {
               ))}
             </ul>
             <div className="d-flex flex-column flex-xl-row gap-2 align-items-xl-center pb-2 pb-xl-0">
+              <ThemeToggle />
               {user ? (
                 <>
                   {user.role === 'student' && (

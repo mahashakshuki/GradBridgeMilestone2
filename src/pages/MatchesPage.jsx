@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import FitDetails from '../components/FitDetails';
 import PageHeader from '../components/PageHeader';
 import ProgramCard from '../components/ProgramCard';
+import TopMatch from '../components/TopMatch';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -51,6 +52,7 @@ export default function MatchesPage() {
         <Link to="/profile" className="btn btn-outline-secondary">Edit profile</Link>
       </PageHeader>
       <div className="container">
+        {!loading && !error && ranked.length > 0 && <TopMatch match={ranked[0]} />}
         <CompareSelection />
         <div className="d-flex flex-column flex-md-row gap-3 align-items-md-center mb-3">
           <div className="d-flex align-items-center gap-2">

@@ -6,7 +6,8 @@ export default function MatchScore({ score, size = 'md' }) {
   return (
     <div className={`match-score match-score-${size} text-center`}>
       <div
-        className={`match-score-ring border-${variant} text-${variant === 'warning' ? 'warning-emphasis' : variant}`}
+        className={`match-score-ring text-${variant === 'warning' ? 'warning-emphasis' : variant}`}
+        style={{ '--score': score, '--ring': `var(--bs-${variant})` }}
         aria-label={`Match score ${score} out of 100, ${text}`}
         role="img"
       >

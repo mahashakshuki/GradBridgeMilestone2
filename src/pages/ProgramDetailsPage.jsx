@@ -108,6 +108,9 @@ export default function ProgramDetailsPage() {
                 </p>
               )}
               <div className="d-grid gap-2">
+                {program.demoCatalog && user?.role !== 'school' && (
+                  <p className="small text-secondary mb-0">This is a demo listing with no admissions team, so it can’t receive inquiries.</p>
+                )}
                 {catalog ? <a href={catalog.url} className="btn btn-primary">Official program page</a> : !program.demoCatalog && user?.role !== 'school' && (
                   <Link to={`/programs/${program.id}/inquire`} className="btn btn-primary">Contact the school</Link>
                 )}

@@ -21,7 +21,7 @@ export default function InquiriesPage() {
         {error && <ErrorState error={error} onRetry={reload} />}
         {!loading && !error && data.length === 0 && (
           <EmptyState icon="✉️" title="No inquiries yet"
-            message="Open any program and choose “Contact the school” to ask a question."
+            message="To ask a question, open a program that has a “Contact the school” button. Demo catalog and official university listings don’t accept inquiries here."
             actionLabel="Browse programs" actionTo="/programs" />
         )}
         {!loading && !error && data.length > 0 && (
