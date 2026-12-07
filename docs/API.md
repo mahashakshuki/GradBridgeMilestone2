@@ -78,3 +78,16 @@ A school account can upload one campus photo from the School dashboard. All its 
 - `GET /api/schools/:id/photo` returns the public campus image, or 404 if one is unavailable.
 
 Run `npm --prefix Backend run migrate` to apply migration 004 before starting the updated API. The bundled [sample campus photo](https://images.unsplash.com/photo-1562774053-701939374585) is from [Unsplash](https://unsplash.com/license).
+
+The six universities in the example catalog have bundled sample campus images, including both frontend and database variants of the Northbridge name. Other schools show the default sample unless they have an uploaded photo.
+
+| Example university | Sample image source |
+| --- | --- |
+| Northbridge University | [Unsplash image](https://images.unsplash.com/photo-1562774053-701939374585) |
+| Technische Hochschule Rhein | [Modern university exterior on Pexels](https://www.pexels.com/photo/modern-university-campus-building-exterior-29913722/) |
+| Delta University of Applied Sciences | [Clock tower building on Pexels](https://www.pexels.com/photo/red-building-with-clock-tower-207692/) |
+| Lakeshore University | [University building on Pexels](https://www.pexels.com/photo/historic-university-building-with-green-lawn-31448699/) |
+| Nile Graduate School | [University courtyard on Unsplash](https://unsplash.com/photos/a-large-building-with-a-courtyard-SK-zWTYLtAw) |
+| Politecnico del Lago | [University library on Unsplash](https://unsplash.com/photos/building-interior-with-chandeliers-and-desks-onOdABjwC0M) |
+
+The sample photos are used under the [Pexels license](https://www.pexels.com/license/) and the [Unsplash license](https://unsplash.com/license/).
