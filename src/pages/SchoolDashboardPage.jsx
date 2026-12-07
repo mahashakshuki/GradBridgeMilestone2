@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import DeadlineText from '../components/DeadlineText';
 import InquiryItem from '../components/InquiryItem';
+import SchoolPhotoForm from '../components/SchoolPhotoForm';
 import PageHeader from '../components/PageHeader';
 import { EmptyState, ErrorState, FormAlert, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
@@ -67,6 +68,8 @@ export default function SchoolDashboardPage() {
             </div>
           ))}
         </div>
+
+        <SchoolPhotoForm key={user.schoolId} />
 
         <ul className="nav nav-tabs mb-3" role="tablist">
           <li className="nav-item" role="presentation">

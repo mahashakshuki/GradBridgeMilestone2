@@ -19,15 +19,16 @@ function setToken(value) {
 
 async function request(path, method = 'GET', body, authenticated = false) {
   const currentToken = authenticated ? token : null;
+  const upload = body instanceof Blob;
   let response;
   try {
     response = await fetch(base + path, {
       method,
       headers: {
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined ? {} : { 'Content-Type': upload ? body.type : 'application/json' }),
         ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: upload ? body : JSON.stringify(body),
     });
   } catch {
     throw new Error('Could not reach the server. Please try again.');
@@ -64,6 +65,9 @@ export const api = {
     setToken(null);
     await revoke;
   },
+  schoolPhotoUrl: (id) => base + byId('/schools', id) + '/photo',
+  uploadSchoolPhoto: (file) => privateRequest('/schools/me/photo', 'PUT', file),
+  deleteSchoolPhoto: () => privateRequest('/schools/me/photo', 'DELETE'),
   listPrograms: () => request('/programs'),
   getProgram: (id) => request(byId('/programs', id)),
   getReadiness: (id) => privateRequest(byId('/programs', id) + '/readiness'),

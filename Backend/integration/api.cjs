@@ -301,3 +301,43 @@ test('tracker orders urgent dates and isolates task CRUD by student and saved pr
   await as('student', taskPath, { method: 'DELETE', status: 204 });
   assert.equal((await overview()).items[0].status, 'urgent');
 });
+
+test('campus photo is public, shared by a school’s listings and editable only by its owner', async () => {
+  const first = await publish();
+  const second = await publish();
+  const owner = accounts.school.user.id;
+  const other = accounts.otherSchool.user.id;
+  const mutation = '/schools/me/photo';
+  const path = '/schools/' + owner + '/photo';
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3f0AAAAASUVORK5CYII=', 'base64');
+  const put = (role, image = png, type = 'image/png') => fetch(base + mutation, {
+    method: 'PUT',
+    body: image,
+    headers: {
+      'Content-Type': type,
+      ...(role && { Authorization: 'Bearer ' + accounts[role].token }),
+    },
+  });
+
+  assert.equal((await fetch(base + path)).status, 404);
+  assert.equal((await put(null)).status, 401);
+  assert.equal((await put('student')).status, 403);
+  assert.equal((await put('school', Buffer.from('not a photo'))).status, 400);
+  assert.equal((await put('school', png, 'image/svg+xml')).status, 400);
+  assert.equal((await put('school', Buffer.alloc(2 * 1024 * 1024 + 1))).status, 413);
+  assert.equal((await put('school')).status, 204);
+  assert.equal((await as('school', '/auth/me')).hasSchoolPhoto, true);
+  assert.equal((await call('/programs/' + first.id)).school.hasPhoto, true);
+  assert.equal((await call('/programs')).find((program) => program.id === second.id).school.hasPhoto, true);
+  const response = await fetch(base + path);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), png);
+
+  await as('otherSchool', mutation, { method: 'DELETE', status: 204 });
+  assert.equal((await fetch(base + '/schools/' + other + '/photo')).status, 404);
+  assert.equal((await fetch(base + path)).status, 200);
+  await as('school', mutation, { method: 'DELETE', status: 204 });
+  assert.equal((await fetch(base + path)).status, 404);
+  assert.equal((await call('/programs/' + first.id)).school.hasPhoto, false);
+});
