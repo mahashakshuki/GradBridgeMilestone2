@@ -60,3 +60,5 @@ Team members listed in the existing project documentation are Mariam El Shahawy,
 Migration 005 adds programs from the University of Washington, University College London, the University of Sydney, and the University of Toronto. Browse them under **Programs → Listing source → Official university sources**. Each listing links to the university’s own admissions information. The **Demo listings** filter finds the fictional example universities.
 
 Published tuition appears in its original currency and billing basis. The annual USD budget filter and score use only listings with a comparable annual USD tuition value. A missing score, deadline, or tuition amount means the university should be consulted for that item.
+
+Migration 006 adds the six fictional demo universities and all twelve of their example programs to PostgreSQL. Open **Programs → Listing source → Demo listings** to browse them with their bundled campus photos. The separate optional student and school demo accounts remain available through the seed command above.

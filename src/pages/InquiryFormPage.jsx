@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { SelectField, TextArea, TextField } from '../components/FormFields';
-import { ErrorState, FormAlert, LoadingState } from '../components/StatusViews';
+import { EmptyState, ErrorState, FormAlert, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { maxLength, minLength, required, validate } from '../utils/validation';
@@ -63,6 +63,15 @@ export default function InquiryFormPage() {
 
   if (loading) return <div className="container"><LoadingState label="Loading program…" /></div>;
   if (error) return <div className="container py-5"><ErrorState error={error} onRetry={reload} /></div>;
+
+  if (program.demoCatalog) {
+    return (
+      <div className="container py-5">
+        <EmptyState title="Demo program" message="This example has no admissions team to contact."
+          actionLabel="Back to program" actionTo={`/programs/${program.id}`} />
+      </div>
+    );
+  }
 
   if (program.catalog) {
     return (
