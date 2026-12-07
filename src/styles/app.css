@@ -310,3 +310,16 @@ footer strong { color: #fff; }
   .marquee { overflow-x: auto; }
   .reveal { opacity: 1; translate: none; scale: none; }
 }
+
+/* ---------- Globe hero ---------- */
+.globe-hero { color: #fff; }
+.globe-hero h1 { font-size: clamp(2.4rem, 5vw, 4.2rem); }
+.glass { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 1rem; backdrop-filter: blur(12px); }
+.flight { display: flex; align-items: center; gap: 0.9rem; padding: 0.65rem 1rem; color: #fff !important; text-decoration: none; transition: translate 0.2s ease, background-color 0.2s ease; animation: rise 0.35s ease backwards; }
+.flight:hover, .flight:focus-visible { translate: 8px 0; background: rgba(143, 123, 255, 0.28); }
+.flight-score { font-size: 1.6rem; min-width: 2.6rem; text-align: center; }
+.globe-box { width: 100%; aspect-ratio: 1; display: grid; place-items: center; cursor: grab; }
+.globe-pin { pointer-events: auto; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(10, 15, 45, 0.82); color: #fff; font-size: 0.7rem; font-weight: 600; border-radius: 2rem; padding: 0.15rem 0.5rem; white-space: nowrap; }
+.globe-pin:hover { background: #6d4aeb; }
+.globe-pin-best { background: #4dffa6; color: #06231a; border: 0; box-shadow: 0 0 18px #4dffa6; font-size: 0.8rem; }
+@media (prefers-reduced-motion: reduce) { .flight:hover, .flight:focus-visible { translate: none; } }
