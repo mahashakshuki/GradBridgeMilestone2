@@ -68,3 +68,13 @@ All routes below require a student session. The API reads the profile for the au
 | `DELETE /api/tracker/tasks/:id` | None | Removes an owned task |
 
 Apply migration 003 with `npm --prefix Backend run migrate` before starting the updated API. The tracker uses UTC calendar dates and marks incomplete checklists closing in zero to seven days as urgent. Unsaving a program hides its checklist, which reappears if the student saves it again.
+
+## Campus photos
+
+A school account can upload one campus photo from the School dashboard. All its active program listings use it.
+
+- `PUT /api/schools/me/photo` accepts a JPEG, PNG or WebP binary body up to 2 MB and requires a school session.
+- `DELETE /api/schools/me/photo` removes the signed-in school's photo.
+- `GET /api/schools/:id/photo` returns the public campus image, or 404 if one is unavailable.
+
+Run `npm --prefix Backend run migrate` to apply migration 004 before starting the updated API. The bundled [sample campus photo](https://images.unsplash.com/photo-1562774053-701939374585) is from [Unsplash](https://unsplash.com/license).

@@ -9,7 +9,9 @@ const lifetime = 60 * 60;
 
 function publicUser(row) {
   const user = { id: row.id, name: row.name, email: row.email, role: row.role };
-  if (row.role === 'school') Object.assign(user, { schoolId: row.id, schoolName: row.school_name });
+  if (row.role === 'school') {
+    Object.assign(user, { schoolId: row.id, schoolName: row.school_name, hasSchoolPhoto: Boolean(row.has_school_photo) });
+  }
   return user;
 }
 
@@ -34,7 +36,7 @@ function installAuth(app, db, secret) {
         throw new HttpError(401, 'Sign in to continue.');
       }
       const { rows: [row] } = await db.query(`
-        SELECT u.id, u.name, u.email, u.role, u.school_name
+        SELECT u.id, u.name, u.email, u.role, u.school_name, u.school_photo IS NOT NULL AS has_school_photo
         FROM gradbridge.sessions s JOIN gradbridge.users u ON u.id = s.user_id
         WHERE s.id = $1 AND s.user_id = $2 AND s.expires_at > now()
       `, [payload.jti, payload.sub]);
@@ -73,7 +75,10 @@ function installAuth(app, db, secret) {
   let dummyHash;
   app.post('/api/auth/login', async (req, res) => {
     const { email, password } = credentials(req.body);
-    const { rows: [row] } = await db.query('SELECT * FROM gradbridge.users WHERE email = $1', [email]);
+    const { rows: [row] } = await db.query(`
+      SELECT id, name, email, role, school_name, password_hash, school_photo IS NOT NULL AS has_school_photo
+      FROM gradbridge.users WHERE email = $1
+    `, [email]);
     const hash = row?.password_hash || await (dummyHash ||= bcrypt.hash(randomUUID(), passwordCost));
     if (!await bcrypt.compare(password, hash) || !row) throw new HttpError(401, 'Email or password is incorrect.');
     res.set('Cache-Control', 'no-store').json(await issue(db, row));

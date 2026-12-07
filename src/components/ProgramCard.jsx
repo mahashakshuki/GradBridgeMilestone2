@@ -1,3 +1,4 @@
+import CampusPhoto from './CampusPhoto';
 import { CompareButton } from './CompareControls';
 import { Link } from 'react-router-dom';
 import MatchScore from './MatchScore';
@@ -11,7 +12,8 @@ import { formatMoney } from '../utils/format';
  */
 export default function ProgramCard({ program, match, wide = false, children }) {
   return (
-    <article className="card h-100 shadow-sm program-card">
+    <article className="card h-100 shadow-sm program-card overflow-hidden">
+      <CampusPhoto school={program.school} />
       <div className="card-body d-flex flex-column">
         <div className="d-flex justify-content-between align-items-start gap-3 mb-2">
           <div>

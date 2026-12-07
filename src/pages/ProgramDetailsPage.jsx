@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import CampusPhoto from '../components/CampusPhoto';
 import DeadlineText from '../components/DeadlineText';
 import FitDetails from '../components/FitDetails';
 import ReadinessPanel from '../components/ReadinessPanel';
@@ -40,6 +41,9 @@ export default function ProgramDetailsPage() {
 
       <div className="row g-4">
         <div className="col-12 col-lg-8">
+          <div className="mb-3">
+            <CampusPhoto school={program.school} variant="detail" />
+          </div>
           <p className="text-secondary mb-1">{program.school?.name}</p>
           <h1 className="h2">{program.title}</h1>
           <p className="text-secondary">

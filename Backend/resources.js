@@ -1,3 +1,4 @@
+const { installSchoolPhotos } = require('./school-photos');
 const { installStudentFeatures, scenarioChanges } = require('./student-features');
 const v = require('./validation');
 
@@ -7,7 +8,12 @@ function found(result, message = 'Resource not found.') {
 }
 
 function programView(row) {
-  return { ...row.details, id: row.id, schoolId: row.school_id, school: { id: row.school_id, name: row.school_name } };
+  return {
+    ...row.details,
+    id: row.id,
+    schoolId: row.school_id,
+    school: { id: row.school_id, name: row.school_name, hasPhoto: Boolean(row.has_school_photo) },
+  };
 }
 
 function inquiryView(row) {
@@ -25,7 +31,7 @@ function inquiryView(row) {
 }
 
 const programs = `
-  SELECT p.*, u.school_name FROM gradbridge.programs p JOIN gradbridge.users u ON u.id = p.school_id
+  SELECT p.*, u.school_name, u.school_photo IS NOT NULL AS has_school_photo FROM gradbridge.programs p JOIN gradbridge.users u ON u.id = p.school_id
   WHERE p.archived_at IS NULL
 `;
 const inquiries = `
@@ -45,6 +51,7 @@ function installResources(app, db, authorize) {
   const student = authorize('student');
   const school = authorize('school');
   const account = authorize();
+  installSchoolPhotos(app, db, school);
 
   async function listPrograms(ids = null) {
     const where = ids ? ' AND p.id = ANY($1::uuid[])' : '';
@@ -93,14 +100,14 @@ function installResources(app, db, authorize) {
     const { rows: [row] } = await db.query(`
       INSERT INTO gradbridge.programs (school_id, details) VALUES ($1, $2) RETURNING *
     `, [req.user.id, v.program(req.body)]);
-    res.status(201).json(programView({ ...row, school_name: req.user.schoolName }));
+    res.status(201).json(programView({ ...row, school_name: req.user.schoolName, has_school_photo: req.user.hasSchoolPhoto }));
   });
   app.put('/api/programs/:id', school, async (req, res) => {
     const row = found(await db.query(`
       UPDATE gradbridge.programs SET details = $3
       WHERE id = $1 AND school_id = $2 AND archived_at IS NULL RETURNING *
     `, [v.id(req.params.id), req.user.id, v.program(req.body)]));
-    res.json(programView({ ...row, school_name: req.user.schoolName }));
+    res.json(programView({ ...row, school_name: req.user.schoolName, has_school_photo: req.user.hasSchoolPhoto }));
   });
   app.delete('/api/programs/:id', school, async (req, res) => {
     found(await db.query(`
