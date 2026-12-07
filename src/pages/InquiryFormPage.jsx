@@ -64,6 +64,16 @@ export default function InquiryFormPage() {
   if (loading) return <div className="container"><LoadingState label="Loading program…" /></div>;
   if (error) return <div className="container py-5"><ErrorState error={error} onRetry={reload} /></div>;
 
+  if (program.catalog) {
+    return (
+      <div className="container py-5">
+        <h1 className="h3">Contact {program.school?.name}</h1>
+        <p>Use the university’s program page for admissions questions and applications.</p>
+        <a href={program.catalog.url} className="btn btn-primary">Official program page</a>
+      </div>
+    );
+  }
+
   if (status.state === 'sent') {
     return (
       <div className="container py-5">

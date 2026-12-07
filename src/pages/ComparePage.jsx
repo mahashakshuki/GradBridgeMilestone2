@@ -36,7 +36,7 @@ export default function ComparePage() {
     ['University', ({ program }) => program.school?.name],
     ['Country', ({ program }) => program.country],
     ['Field', ({ program }) => program.field],
-    ['Annual tuition (USD)', (item) => <>{number(cost(item), formatMoney)}{highlight(item, cost, Math.min, 'Lowest tuition')}</>],
+    ['Listed tuition', (item) => item.program.catalog?.tuitionNote ?? <>{number(cost(item), (value) => formatMoney(value) + ' USD/year')}{highlight(item, cost, Math.min, 'Lowest annual USD tuition')}</>],
     ['Duration', ({ program }) => number(program.durationMonths, (n) => n + ' months')],
     ['Minimum GPA', ({ program }) => number(program.minGpa)],
     ['English requirement', ({ program }) => language(program.languageReq)],

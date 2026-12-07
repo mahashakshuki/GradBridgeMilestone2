@@ -91,3 +91,16 @@ The six universities in the example catalog have bundled sample campus images, i
 | Politecnico del Lago | [University library on Unsplash](https://unsplash.com/photos/building-interior-with-chandeliers-and-desks-onOdABjwC0M) |
 
 The sample photos are used under the [Pexels license](https://www.pexels.com/license/) and the [Unsplash license](https://unsplash.com/license/).
+
+## Official university catalog
+
+Apply migration 005 to populate four externally sourced listings. Their public program responses contain `catalog` metadata with the official URL, intake, source check date, and admissions or tuition notes. These records can be saved, compared and evaluated through the existing academic tools. GradBridge directs applicants to the official site for applications and inquiries.
+
+### Campus photo credits
+
+- University of Washington. [Suzzallo Library by Zheng Zhou](https://commons.wikimedia.org/wiki/File:Suzzallo_Library.jpeg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- University College London. [UCL Main Building by LordHarris](https://commons.wikimedia.org/wiki/File:UCL_Main_Building,_Feb_2007.JPG), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- University of Sydney. [University courtyard photo](https://unsplash.com/photos/a-large-building-with-a-courtyard-SK-zWTYLtAw), [Unsplash license](https://unsplash.com/license).
+- University of Toronto. [University College by mutovkin](https://commons.wikimedia.org/wiki/File:University_College,_University_of_Toronto_(2001)_(50945586326).jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
+
+The Wikimedia images were resized and converted to WebP under their listed licenses. GradBridge may crop the display to fit cards.

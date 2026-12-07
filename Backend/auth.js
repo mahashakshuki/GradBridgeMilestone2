@@ -79,8 +79,9 @@ function installAuth(app, db, secret) {
       SELECT id, name, email, role, school_name, password_hash, school_photo IS NOT NULL AS has_school_photo
       FROM gradbridge.users WHERE email = $1
     `, [email]);
-    const hash = row?.password_hash || await (dummyHash ||= bcrypt.hash(randomUUID(), passwordCost));
-    if (!await bcrypt.compare(password, hash) || !row) throw new HttpError(401, 'Email or password is incorrect.');
+    const canLogin = row && row.password_hash !== '!';
+    const hash = canLogin ? row.password_hash : await (dummyHash ||= bcrypt.hash(randomUUID(), passwordCost));
+    if (!await bcrypt.compare(password, hash) || !canLogin) throw new HttpError(401, 'Email or password is incorrect.');
     res.set('Cache-Control', 'no-store').json(await issue(db, row));
   });
 
