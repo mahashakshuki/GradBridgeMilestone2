@@ -4,7 +4,13 @@ import { MeshPhongMaterial } from 'three';
 import { feature } from 'topojson-client';
 import atlas from 'world-atlas/countries-110m.json';
 
-const LAND = feature(atlas, atlas.objects.countries).features;
+// The atlas has zero-area polygons (one point repeated) that the hexagon library rejects.
+const hasArea = ([ring]) => new Set(ring.map(String)).size > 2;
+const LAND = feature(atlas, atlas.objects.countries).features.map((country) => (
+  country.geometry.type === 'MultiPolygon'
+    ? { ...country, geometry: { ...country.geometry, coordinates: country.geometry.coordinates.filter(hasArea) } }
+    : country
+));
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Rotating globe: one pin per city, with arcs from home to the best matches. */
