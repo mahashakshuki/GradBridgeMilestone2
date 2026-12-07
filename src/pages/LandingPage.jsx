@@ -2,6 +2,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { FormAlert } from '../components/StatusViews';
 import MatchScore from '../components/MatchScore';
+import LiveDemo from '../components/LiveDemo';
+import PhotoMarquee from '../components/PhotoMarquee';
 
 const STEPS = [
   { icon: '📝', title: 'Build your profile once', text: 'Enter your major, GPA, English score, interests, countries and budget, or upload your CV to pre-fill them.' },
@@ -62,7 +64,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="container py-5" aria-labelledby="how-heading">
+      <PhotoMarquee />
+      <LiveDemo />
+
+      <section className="container py-5 reveal" aria-labelledby="how-heading">
         <h2 id="how-heading" className="h3 text-center mb-4">How it works</h2>
         <div className="row g-4">
           {STEPS.map((s, i) => (
@@ -80,7 +85,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="container pb-4" aria-labelledby="schools-heading">
+      <section className="container pb-4 reveal" aria-labelledby="schools-heading">
         <div className="p-4 p-md-5 rounded-4 school-cta d-flex flex-column flex-md-row gap-3 align-items-md-center justify-content-between">
           <div>
             <h2 id="schools-heading" className="h4">Are you a graduate school?</h2>
