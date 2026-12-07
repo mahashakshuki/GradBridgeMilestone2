@@ -5,7 +5,7 @@ import { ReadinessResults } from '../components/ReadinessPanel';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { rankPrograms, scoreLabel } from '../utils/matching';
+import { scoreLabel } from '../utils/matching';
 import { formatMoney } from '../utils/format';
 import { useAsync } from '../utils/useAsync';
 
@@ -47,29 +47,9 @@ export default function WhatIfPage() {
   return <WhatIfSimulator profile={profile} />;
 }
 
-function FocusedReadiness({ programId, gpa, ielts, budget }) {
-  const baseline = useAsync(() => api.getReadiness(programId), [programId]);
-  const scenario = useAsync(() => new Promise((resolve, reject) => {
-    setTimeout(() => api.simulateReadiness(programId, { gpa, ielts, budget }).then(resolve, reject), 150);
-  }), [programId, gpa, ielts, budget]);
-  const error = baseline.error || scenario.error;
-  return (
-    <section className="card mb-4" aria-label="Simulated admission readiness">
-      <div className="card-body">
-        <h2 className="h5">Simulated admission readiness</h2>
-        <p className="small text-secondary">Compare the actual checklist with your slider changes. Nothing in your profile is saved.</p>
-        {baseline.loading || scenario.loading ? <LoadingState label="Evaluating scenario…" /> : error ?
-          <ErrorState error={error} onRetry={() => { baseline.reload(); scenario.reload(); }} /> :
-          baseline.data && scenario.data && <ReadinessResults result={scenario.data} baseline={baseline.data} />}
-      </div>
-    </section>
-  );
-}
-
 function WhatIfSimulator({ profile }) {
   const [params] = useSearchParams();
   const focusId = params.get('program');
-  const { data: programs, loading, error, reload } = useAsync(() => api.listPrograms(), []);
 
   const base = useMemo(() => ({
     gpa: Number(profile.gpa),
@@ -83,16 +63,10 @@ function WhatIfSimulator({ profile }) {
   const [budgetOn, setBudgetOn] = useState(base.budget !== null);
   const [budget, setBudget] = useState(base.budget ?? 20000);
 
-  const comparison = useMemo(() => {
-    if (!programs) return [];
-    const before = rankPrograms(profile, programs);
-    const whatIf = { ...profile, gpa, ielts: ieltsOn ? ielts : '', budget: budgetOn ? budget : '' };
-    const after = rankPrograms(whatIf, programs);
-    return after.map((a, newIdx) => {
-      const oldIdx = before.findIndex((b) => b.program.id === a.program.id);
-      return { ...a, oldScore: before[oldIdx].score, oldRank: oldIdx + 1, newRank: newIdx + 1 };
-    });
-  }, [programs, profile, gpa, ielts, ieltsOn, budget, budgetOn]);
+  const [scenario, setScenario] = useState({});
+  const { data, loading, error, reload } = useAsync(() => api.simulateMatches(scenario), [scenario]);
+  const comparison = data ?? [];
+  const focused = comparison.find((match) => match.program.id === focusId);
 
   const reset = () => {
     setGpa(base.gpa);
@@ -100,13 +74,15 @@ function WhatIfSimulator({ profile }) {
     setIelts(base.ielts ?? 6.5);
     setBudgetOn(base.budget !== null);
     setBudget(base.budget ?? 20000);
+    setScenario({});
   };
 
+  const newlyEligible = comparison.filter((c) => c.admissionAfter === 'met' && c.admissionBefore !== 'met').length;
   const improved = comparison.filter((c) => c.score > c.oldScore).length;
 
   return (
     <>
-      <PageHeader title="What-if simulator" subtitle="Move the sliders to see how your matches would change. Your saved profile is not modified." />
+      <PageHeader title="What-if simulator" subtitle="Adjust your scores or budget and apply the scenario to compare it with your saved profile." />
       <div className="container">
         <div className="row g-4">
           <div className="col-12 col-lg-4">
@@ -120,6 +96,9 @@ function WhatIfSimulator({ profile }) {
                 <RangeControl id="wi-budget" label="Budget" min={0} max={200000} step={1000} value={budget} onChange={setBudget}
                   format={(v) => `${formatMoney(v)}/yr`} enabled={budgetOn} onToggle={setBudgetOn} toggleLabel="Set a budget limit" />
                 <div className="d-grid gap-2">
+                  <button type="button" className="btn btn-primary" onClick={() => setScenario({
+                    gpa, ielts: ieltsOn ? ielts : null, budget: budgetOn ? budget : null,
+                  })}>Apply scenario</button>
                   <button type="button" className="btn btn-outline-secondary" onClick={reset}>Reset to my profile</button>
                   <Link to="/profile" className="btn btn-link btn-sm">Update my real profile</Link>
                 </div>
@@ -128,17 +107,22 @@ function WhatIfSimulator({ profile }) {
           </div>
 
           <div className="col-12 col-lg-8">
-            {loading && <LoadingState label="Loading programs…" />}
+            {loading && <LoadingState label="Evaluating scenario…" />}
             {error && <ErrorState error={error} onRetry={reload} />}
-            {!loading && !error && (
+            {!loading && !error && !comparison.length && <EmptyState title="No programs available" message="Check back when more programs are listed." />}
+            {!loading && !error && comparison.length > 0 && (
               <>
                 <p className="alert alert-light border" aria-live="polite">
                   {improved > 0
                     ? <>With these changes, <strong>{improved}</strong> program{improved > 1 ? 's' : ''} would score higher for you.</>
-                    : 'Change a value on the left to compare.'}
+                    : 'No programs gained compatibility points in this scenario.'}
                 </p>
-                {focusId && programs?.some((program) => program.id === focusId) && (
-                  <FocusedReadiness key={focusId} programId={focusId} gpa={gpa} ielts={ieltsOn ? ielts : null} budget={budgetOn ? budget : null} />
+                {newlyEligible > 0 && <p className="alert alert-success">{newlyEligible} program{newlyEligible === 1 ? ' now passes' : 's now pass'} every listed admission check.</p>}
+                {focused && (
+                  <section className="card card-body mb-4" aria-label="Simulated admission readiness">
+                    <h2 className="h5">{focused.program.title} admission readiness</h2>
+                    <ReadinessResults result={focused.readiness.simulated} baseline={focused.readiness.baseline} />
+                  </section>
                 )}
                 <div className="table-responsive">
                   <table className="table align-middle whatif-table">
@@ -147,7 +131,7 @@ function WhatIfSimulator({ profile }) {
                       <tr>
                         <th scope="col">Rank</th>
                         <th scope="col">Program</th>
-                        <th scope="col" className="text-end">Now</th>
+                        <th scope="col" className="text-end">Current fit</th>
                         <th scope="col" className="text-end">What-if</th>
                       </tr>
                     </thead>
@@ -169,7 +153,17 @@ function WhatIfSimulator({ profile }) {
                             <td>
                               <Link to={`/programs/${c.program.id}`} className="fw-semibold">{c.program.title}</Link>
                               <div className="small text-secondary">{c.program.school?.name}</div>
-                              {c.gaps[0] && <div className="small text-danger-emphasis">! {c.gaps[0]}</div>}
+                              {c.gaps[0] && <div className="small text-secondary">{c.gaps[0]}</div>}
+                              {c.admissionAfter === 'met' && c.admissionBefore !== 'met' && (
+                                <div className="small fw-semibold text-success">Newly meets listed admission checks</div>
+                              )}
+                              {c.changedCriteria.length > 0 && (
+                                <ul className="small mb-0 ps-3">
+                                  {c.changedCriteria.map((criterion) => (
+                                    <li key={criterion.key}>{criterion.label} changed from {criterion.previousStatus.replace('_', ' ')} to {criterion.status.replace('_', ' ')}. {criterion.reason}</li>
+                                  ))}
+                                </ul>
+                              )}
                             </td>
                             <td className="text-end text-secondary">{c.oldScore}</td>
                             <td className="text-end text-nowrap">

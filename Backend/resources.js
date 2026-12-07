@@ -1,3 +1,4 @@
+const { installStudentFeatures, scenarioChanges } = require('./student-features');
 const v = require('./validation');
 
 function found(result, message = 'Resource not found.') {
@@ -45,10 +46,22 @@ function installResources(app, db, authorize) {
   const school = authorize('school');
   const account = authorize();
 
+  async function listPrograms(ids = null) {
+    const where = ids ? ' AND p.id = ANY($1::uuid[])' : '';
+    const result = await db.query(programs + where + " ORDER BY p.details->>'title', p.id", ids ? [ids] : []);
+    return result.rows.map(programView);
+  }
+
+  async function getProfile(studentId) {
+    const { rows: [row] } = await db.query(
+      'SELECT details FROM gradbridge.student_profiles WHERE student_id = $1', [studentId]);
+    return row?.details ?? null;
+  }
+
   app.get('/api/programs', async (req, res) => {
-    const result = await db.query(programs + ' ORDER BY p.details->>\'title\', p.id');
-    res.json(result.rows.map(programView));
+    res.json(await listPrograms());
   });
+  installStudentFeatures(app, db, student, listPrograms, getProfile);
   app.get('/api/programs/:id', async (req, res) => {
     const result = await db.query(programs + ' AND p.id = $1', [v.id(req.params.id)]);
     res.json(programView(found(result, 'NOT_FOUND')));
@@ -60,19 +73,7 @@ function installResources(app, db, authorize) {
     const { rows: [savedProfile] } = await db.query(
       'SELECT details FROM gradbridge.student_profiles WHERE student_id = $1', [req.user.id]);
     let profile = savedProfile?.details ?? {};
-    if (simulate) {
-      const overrides = v.object(req.body);
-      const allowed = { gpa: 4, ielts: 9, budget: 200000 };
-      for (const key of Object.keys(overrides)) {
-        if (!Object.hasOwn(allowed, key)) throw new v.HttpError(400, 'Invalid scenario field.');
-        const value = overrides[key];
-        if (value === null && key !== 'gpa') continue;
-        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > allowed[key]) {
-          throw new v.HttpError(400, 'Invalid scenario ' + key + '.');
-        }
-      }
-      profile = { ...profile, ...overrides };
-    }
+    if (simulate) profile = { ...profile, ...scenarioChanges(req.body) };
     const { evaluateEligibility } = await import('./readiness.mjs');
     const result = evaluateEligibility(profile, row.details);
     if (!simulate && savedProfile) {
@@ -200,11 +201,9 @@ function installResources(app, db, authorize) {
   });
 
   app.get('/api/matches', student, async (req, res) => {
-    const { rows: [row] } = await db.query('SELECT details FROM gradbridge.student_profiles WHERE student_id = $1', [req.user.id]);
-    if (!row) return res.json([]);
-    const result = await db.query(programs + ' ORDER BY p.details->>\'title\', p.id');
+    const profile = await getProfile(req.user.id);
     const { rankPrograms } = await import('../src/utils/matching.js');
-    res.json(rankPrograms(row.details, result.rows.map(programView)));
+    res.json(profile ? rankPrograms(profile, await listPrograms()) : []);
   });
 }
 

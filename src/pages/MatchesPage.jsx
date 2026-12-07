@@ -1,3 +1,4 @@
+import { CompareSelection } from '../components/CompareControls';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FitDetails from '../components/FitDetails';
@@ -50,6 +51,7 @@ export default function MatchesPage() {
         <Link to="/profile" className="btn btn-outline-secondary">Edit profile</Link>
       </PageHeader>
       <div className="container">
+        <CompareSelection />
         <div className="d-flex flex-column flex-md-row gap-3 align-items-md-center mb-3">
           <div className="d-flex align-items-center gap-2">
             <label htmlFor="min-score" className="form-label mb-0 text-nowrap">Show</label>

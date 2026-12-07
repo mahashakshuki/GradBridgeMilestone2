@@ -121,3 +121,7 @@ main:focus { outline: none; }
   * { transition: none !important; animation: none !important; }
   .hero-card { transform: none; }
 }
+
+.comparison-column {
+  min-width: 12rem;
+}

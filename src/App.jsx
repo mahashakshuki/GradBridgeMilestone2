@@ -1,3 +1,6 @@
+import ComparePage from './pages/ComparePage';
+import AdvisorPage from './pages/AdvisorPage';
+import TrackerPage from './pages/TrackerPage';
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -33,6 +36,9 @@ export default function App() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="matches" element={<MatchesPage />} />
           <Route path="what-if" element={<WhatIfPage />} />
+          <Route path="compare" element={<ComparePage />} />
+          <Route path="advisor" element={<AdvisorPage />} />
+          <Route path="tracker" element={<TrackerPage />} />
           <Route path="saved" element={<SavedPage />} />
           <Route path="inquiries" element={<InquiriesPage />} />
           <Route path="programs/:id/inquire" element={<InquiryFormPage />} />

@@ -30,7 +30,7 @@ function createApp({ db, secret, origins = [], log = console }) {
   }));
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', async (req, res) => {
-    const result = await db.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 2');
+    const result = await db.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 3');
     if (!result.rowCount) throw new HttpError(503, 'Database migration required.');
     res.json({ status: 'ok' });
   });

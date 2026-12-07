@@ -63,21 +63,25 @@ export function scoreProgram(profile, program, today = new Date()) {
   const req = program.languageReq;
   const ielts = parseFloat(profile.ielts);
   const toefl = parseFloat(profile.toefl);
-  if (req === undefined) {
+  if (req !== null && !Number.isFinite(req?.ielts) && !Number.isFinite(req?.toefl)) {
     breakdown.language = 0;
     gaps.push('English test requirements are unavailable.');
-  } else if (!req) {
+  } else if (req === null) {
     breakdown.language = WEIGHTS.language;
     reasons.push('No English test is required.');
-  } else if ((!Number.isNaN(ielts) && ielts >= req.ielts) || (!Number.isNaN(toefl) && toefl >= req.toefl)) {
-    breakdown.language = WEIGHTS.language;
-    reasons.push(`Your English score meets the requirement (IELTS ${req.ielts} / TOEFL ${req.toefl}).`);
-  } else if (Number.isNaN(ielts) && Number.isNaN(toefl)) {
-    breakdown.language = 0;
-    gaps.push(`Needs IELTS ${req.ielts} or TOEFL ${req.toefl}; your score is not yet listed.`);
   } else {
-    breakdown.language = 0;
-    gaps.push(`Needs IELTS ${req.ielts} or TOEFL ${req.toefl}; your current score is below this.`);
+    const tests = [['IELTS', ielts, req.ielts], ['TOEFL', toefl, req.toefl]]
+      .filter(([, , minimum]) => Number.isFinite(minimum));
+    const required = tests.map(([name, , minimum]) => name + ' ' + minimum).join(' or ');
+    if (tests.some(([, score, minimum]) => score >= minimum)) {
+      breakdown.language = WEIGHTS.language;
+      reasons.push(`Your English score meets the listed requirement (${required}).`);
+    } else {
+      breakdown.language = 0;
+      gaps.push(tests.some(([, score]) => Number.isFinite(score))
+        ? `Needs ${required}; your reported score is below the listed minimum.`
+        : `Needs ${required}; your accepted test score is unavailable.`);
+    }
   }
 
   // 4. Location
@@ -97,7 +101,7 @@ export function scoreProgram(profile, program, today = new Date()) {
   if (!Number.isFinite(program.tuition)) {
     breakdown.budget = 0;
     gaps.push('Annual tuition is unavailable.');
-  } else if (Number.isNaN(budget) || budget <= 0) {
+  } else if (Number.isNaN(budget) || budget < 0) {
     breakdown.budget = WEIGHTS.budget;
   } else if (program.tuition <= budget) {
     breakdown.budget = WEIGHTS.budget;

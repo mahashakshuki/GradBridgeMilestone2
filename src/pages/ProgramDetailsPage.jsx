@@ -70,7 +70,7 @@ export default function ProgramDetailsPage() {
                 <h2 id="fit-heading" className="h5">Your fit</h2>
                 <p className="small fst-italic text-secondary">
                   {buildExplanation({ program, ...match })}
-                  <span className="badge text-bg-light border ms-2">Rule-based summary · AI explanation in Milestone 2</span>
+
                 </p>
                 <FitDetails reasons={match.reasons} gaps={match.gaps} />
               </div>
@@ -94,7 +94,10 @@ export default function ProgramDetailsPage() {
                 )}
                 <SaveButton program={program} size="md" />
                 {user?.role === 'student' && (
-                  <Link to={`/what-if?program=${program.id}`} className="btn btn-outline-primary">Try “what if” for this program</Link>
+                  <>
+                    <Link to={`/what-if?program=${program.id}`} className="btn btn-outline-primary">Try “what if” for this program</Link>
+                    <Link to={`/advisor?ids=${program.id}`} className="btn btn-outline-primary">Ask the advisor</Link>
+                  </>
                 )}
               </div>
               <hr />

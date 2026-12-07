@@ -52,3 +52,19 @@ Scores of 80 and above are strong fits. Scores of 55–79 are possible fits. Low
 ## Test evidence
 
 `Backend/test/matching.test.cjs` checks perfect fit, interest overlap, score thresholds, missing values, TOEFL fallback, budget and deadline boundaries, stable ordering, and immutable what-if inputs. `Backend/test/validation.test.cjs` checks input normalization and invalid payloads. `Backend/integration/api.cjs` exercises real HTTP requests and PostgreSQL, including schema reruns, bcrypt storage, JWT revocation, role and ownership checks, CRUD, and ranking a persisted profile.
+
+## Student decision tools
+
+All routes below require a student session. The API reads the profile for the authenticated student.
+
+| Method and path | Request | Result |
+| --- | --- | --- |
+| `POST /api/matches/simulate` | Optional `gpa`, `ielts`, and `budget` overrides. IELTS and budget accept explicit nulls. | Ranked compatibility before and after, plus readiness changes. No profile writes. |
+| `GET /api/programs/compare?ids=...` | Two or three distinct, comma-separated program IDs | Requested active programs in selection order, compatibility breakdowns, and criterion weights |
+| `POST /api/advisor/chat` | `message` of up to 500 characters and optional `programIds` with up to three IDs | A rule-based answer and linked facts from the catalog and matching service |
+| `GET /api/tracker/overview` | None | Active saved programs with deadlines, task suggestions, urgency, and checklists |
+| `POST /api/tracker/programs/:id/tasks` | `title` of 1–120 characters | New task for a saved program |
+| `PATCH /api/tracker/tasks/:id` | `title`, boolean `completed`, or both | Updated task |
+| `DELETE /api/tracker/tasks/:id` | None | Removes an owned task |
+
+Apply migration 003 with `npm --prefix Backend run migrate` before starting the updated API. The tracker uses UTC calendar dates and marks incomplete checklists closing in zero to seven days as urgent. Unsaving a program hides its checklist, which reappears if the student saves it again.

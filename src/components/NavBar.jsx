@@ -7,6 +7,8 @@ const STUDENT_LINKS = [
   { to: '/matches', label: 'My matches' },
   { to: '/what-if', label: 'What-if' },
   { to: '/saved', label: 'Saved' },
+  { to: '/tracker', label: 'Tracker' },
+  { to: '/advisor', label: 'Advisor' },
   { to: '/inquiries', label: 'Inquiries' },
 ];
 const SCHOOL_LINKS = [
@@ -16,7 +18,7 @@ const SCHOOL_LINKS = [
 ];
 const GUEST_LINKS = [{ to: '/programs', label: 'Programs' }];
 
-/** Responsive top navigation. Collapses into a menu button below 992px. */
+/** Responsive top navigation. Collapses into a menu button below 1200px. */
 export default function NavBar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -35,7 +37,7 @@ export default function NavBar() {
 
   return (
     <header>
-      <nav className="navbar navbar-expand-lg bg-white border-bottom sticky-top" aria-label="Main navigation">
+      <nav className="navbar navbar-expand-xl bg-white border-bottom sticky-top" aria-label="Main navigation">
         <div className="container">
           <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/" onClick={close}>
             <span className="brand-mark" aria-hidden="true">GB</span>
@@ -52,7 +54,7 @@ export default function NavBar() {
             <span className="navbar-toggler-icon" />
           </button>
           <div className={`collapse navbar-collapse ${open ? 'show' : ''}`} id="main-nav">
-            <ul className="navbar-nav me-auto mb-2 mb-lg-0">
+            <ul className="navbar-nav me-auto mb-2 mb-xl-0">
               {links.map((l) => (
                 <li className="nav-item" key={l.to}>
                   <NavLink className="nav-link" to={l.to} end={l.end} onClick={close}>
@@ -61,7 +63,7 @@ export default function NavBar() {
                 </li>
               ))}
             </ul>
-            <div className="d-flex flex-column flex-lg-row gap-2 align-items-lg-center pb-2 pb-lg-0">
+            <div className="d-flex flex-column flex-xl-row gap-2 align-items-xl-center pb-2 pb-xl-0">
               {user ? (
                 <>
                   {user.role === 'student' && (
