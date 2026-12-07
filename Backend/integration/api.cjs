@@ -367,3 +367,18 @@ test('official catalog programs can be saved, but inquiries and account logins u
   assert.match(rejected.error, /official university page/);
   assert.ok((await as('student', '/matches')).some((match) => match.program.id === washington.id));
 });
+
+test('all six demo schools and their twelve programs are available in the public catalog', async () => {
+  const fixtures = await import('../../src/data/mockPrograms.js');
+  const programs = (await call('/programs')).filter((program) => program.demoCatalog);
+  assert.deepEqual([...new Set(programs.map((program) => program.school.name))].sort(),
+    fixtures.MOCK_SCHOOLS.map((school) => school.name).sort());
+  assert.deepEqual(programs.map((program) => program.title).sort(),
+    fixtures.MOCK_PROGRAMS.map((program) => program.title).sort());
+  const example = programs[0];
+  assert.equal((await call('/programs/' + example.id)).demoCatalog, true);
+  await as('student', '/inquiries', {
+    method: 'POST', status: 404,
+    body: { programId: example.id, topic: 'Other', subject: 'Demo listing question', message: 'Where can I find the application details?' },
+  });
+});

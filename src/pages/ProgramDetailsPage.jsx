@@ -108,7 +108,7 @@ export default function ProgramDetailsPage() {
                 </p>
               )}
               <div className="d-grid gap-2">
-                {catalog ? <a href={catalog.url} className="btn btn-primary">Official program page</a> : user?.role !== 'school' && (
+                {catalog ? <a href={catalog.url} className="btn btn-primary">Official program page</a> : !program.demoCatalog && user?.role !== 'school' && (
                   <Link to={`/programs/${program.id}/inquire`} className="btn btn-primary">Contact the school</Link>
                 )}
                 <SaveButton program={program} size="md" />
