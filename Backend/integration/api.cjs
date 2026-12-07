@@ -341,3 +341,29 @@ test('campus photo is public, shared by a school’s listings and editable only 
   assert.equal((await fetch(base + path)).status, 404);
   assert.equal((await call('/programs/' + first.id)).school.hasPhoto, false);
 });
+
+test('official catalog programs can be saved, but inquiries and account logins use official channels', async () => {
+  const programs = (await call('/programs')).filter((program) => program.catalog);
+  assert.equal(programs.length, 4);
+  assert.equal(new Set(programs.map((program) => program.catalog.campus)).size, 4);
+  for (const program of programs) {
+    assert.equal(new URL(program.catalog.url).protocol, 'https:');
+    assert.equal(program.tuition, undefined);
+  }
+  const washington = programs.find((program) => program.catalog.campus === 'washington');
+  assert.equal(washington.minGpa, 3);
+  assert.equal(washington.deadline, '2027-01-19');
+  await call('/auth/login', {
+    method: 'POST', body: { email: 'washington@catalog.gradbridge.example', password }, status: 401,
+  });
+  const path = '/saved-programs/' + washington.id;
+  await as('student', path, { method: 'PUT', status: 201 });
+  assert.equal((await as('student', path)).programId, washington.id);
+  await as('student', path, { method: 'DELETE', status: 204 });
+  const rejected = await as('student', '/inquiries', {
+    method: 'POST', status: 404,
+    body: { programId: washington.id, topic: 'Other', subject: 'Official listing question', message: 'Where can I find the official application details?' },
+  });
+  assert.match(rejected.error, /official university page/);
+  assert.ok((await as('student', '/matches')).some((match) => match.program.id === washington.id));
+});

@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { isDemoSchool } from '../data/campuses';
 import CampusPhoto from '../components/CampusPhoto';
 import DeadlineText from '../components/DeadlineText';
 import FitDetails from '../components/FitDetails';
@@ -9,7 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/StatusViews'
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { buildExplanation, scoreProgram } from '../utils/matching';
-import { formatMoney } from '../utils/format';
+import { formatDate, formatMoney } from '../utils/format';
 import { useAsync } from '../utils/useAsync';
 
 export default function ProgramDetailsPage() {
@@ -29,6 +30,7 @@ export default function ProgramDetailsPage() {
 
   const match = user?.role === 'student' && profile ? scoreProgram(profile, program) : null;
   const req = program.languageReq;
+  const catalog = program.catalog;
 
   return (
     <div className="container py-4">
@@ -42,30 +44,43 @@ export default function ProgramDetailsPage() {
       <div className="row g-4">
         <div className="col-12 col-lg-8">
           <div className="mb-3">
-            <CampusPhoto school={program.school} variant="detail" />
+            <CampusPhoto school={program.school} campus={catalog?.campus} variant="detail" />
           </div>
           <p className="text-secondary mb-1">{program.school?.name}</p>
+          {catalog ? <span className="badge text-bg-light border mb-1">Official university source</span> :
+            isDemoSchool(program.school?.name) && <span className="badge text-bg-light border mb-1">Demo listing</span>}
           <h1 className="h2">{program.title}</h1>
           <p className="text-secondary">
-            {program.degreeType} · {program.city}, {program.country} · {program.durationMonths} months
+            {program.degreeType} · {program.city}, {program.country}
+            {Number.isFinite(program.durationMonths) && <> · {program.durationMonths} months</>}
           </p>
           <div className="d-flex flex-wrap gap-1 mb-3">
             {(program.tags || []).map((t) => <span key={t} className="badge rounded-pill text-bg-light border">{t}</span>)}
           </div>
           <p>{program.description}</p>
+          {catalog && <p className="small text-secondary">
+            {catalog.intake} intake · Source checked {formatDate(catalog.checkedOn)}
+          </p>}
 
           <h2 className="h5 mt-4">Entry requirements</h2>
           <div className="table-responsive">
             <table className="table table-sm align-middle">
               <tbody>
                 <tr><th scope="row" className="w-50">Minimum GPA (4.0 scale)</th><td>{Number.isFinite(program.minGpa) ? program.minGpa.toFixed(1) : 'Unknown'}</td></tr>
-                <tr><th scope="row">English test</th><td>{req ? `IELTS ${req.ielts ?? 'unknown'} or TOEFL iBT ${req.toefl ?? 'unknown'}` : req === null ? 'Not required' : 'Unknown'}</td></tr>
-                <tr><th scope="row">Tuition per year</th><td>{Number.isFinite(program.tuition) ? formatMoney(program.tuition) : 'Unknown'}</td></tr>
-                <tr><th scope="row">Application deadline</th><td><DeadlineText deadline={program.deadline} /></td></tr>
+                <tr><th scope="row">English test</th><td>{req ? [req.ielts != null && `IELTS ${req.ielts}`, req.toefl != null && `TOEFL iBT ${req.toefl}`].filter(Boolean).join(' or ') || 'Unknown' : req === null ? 'Not required' : catalog ? 'See official requirements' : 'Unknown'}</td></tr>
+                <tr><th scope="row">{catalog ? 'Published tuition' : 'Tuition per year'}</th><td>
+                  {catalog?.tuitionNote ?? (Number.isFinite(program.tuition) ? formatMoney(program.tuition) : 'Unknown')}
+                  {catalog?.tuitionUrl && <> <a href={catalog.tuitionUrl}>Tuition source</a></>}
+                </td></tr>
+                <tr><th scope="row">Application deadline</th><td>
+                  <DeadlineText deadline={program.deadline} />
+                  {catalog?.deadlineNote && <div className="small text-secondary">{catalog.deadlineNote}</div>}
+                </td></tr>
               </tbody>
             </table>
           </div>
 
+          {catalog?.requirements && <p className="small">{catalog.requirements}</p>}
           {user?.role === 'student' && <ReadinessPanel key={user.id + ':' + program.id} programId={program.id} profile={profile} />}
 
           {match && (
@@ -93,7 +108,7 @@ export default function ProgramDetailsPage() {
                 </p>
               )}
               <div className="d-grid gap-2">
-                {user?.role !== 'school' && (
+                {catalog ? <a href={catalog.url} className="btn btn-primary">Official program page</a> : user?.role !== 'school' && (
                   <Link to={`/programs/${program.id}/inquire`} className="btn btn-primary">Contact the school</Link>
                 )}
                 <SaveButton program={program} size="md" />
@@ -104,8 +119,7 @@ export default function ProgramDetailsPage() {
                   </>
                 )}
               </div>
-              <hr />
-              <p className="small mb-1">Use the inquiry form to contact this school.</p>
+
             </div>
           </div>
         </aside>

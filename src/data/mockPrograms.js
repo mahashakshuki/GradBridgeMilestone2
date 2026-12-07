@@ -15,6 +15,7 @@ export const FIELDS = [
 ];
 
 export const COUNTRIES = [
+  'Australia',
   'Egypt',
   'Germany',
   'Netherlands',

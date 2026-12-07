@@ -54,3 +54,9 @@ To demonstrate the advanced feature, sign in as the synthetic student, open **My
 The student and school accounts exercise business CRUD across programs, student profiles, saved programs, and inquiries. The PostgreSQL entities, auth lifecycle, endpoint contracts, and score criteria are listed in the [API and matching reference](docs/API.md). The CV panel retains the prototype's sample pre-fill behavior, with the selected file kept in the browser. Milestone 1 screenshots are in `screenshots/`.
 
 Team members listed in the existing project documentation are Mariam El Shahawy, Maha Shakshuki, and Habiba Seif.
+
+## Official university catalog
+
+Migration 005 adds programs from the University of Washington, University College London, the University of Sydney, and the University of Toronto. Browse them under **Programs → Listing source → Official university sources**. Each listing links to the university’s own admissions information. The **Demo listings** filter finds the fictional example universities.
+
+Published tuition appears in its original currency and billing basis. The annual USD budget filter and score use only listings with a comparable annual USD tuition value. A missing score, deadline, or tuition amount means the university should be consulted for that item.

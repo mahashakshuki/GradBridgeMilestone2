@@ -176,9 +176,9 @@ function installResources(app, db, authorize) {
     const details = v.inquiry(req.body);
     const row = found(await db.query(`
       INSERT INTO gradbridge.inquiries (student_id, program_id, details)
-      SELECT $1, id, $3 FROM gradbridge.programs WHERE id = $2 AND archived_at IS NULL FOR SHARE
+      SELECT $1, id, $3 FROM gradbridge.programs WHERE id = $2 AND archived_at IS NULL AND NOT (details ? 'catalog') FOR SHARE
       RETURNING *
-    `, [req.user.id, v.id(req.body.programId), details]));
+    `, [req.user.id, v.id(req.body.programId), details]), 'Inquiry unavailable. Use the official university page for externally sourced listings.');
     res.status(201).json({ ...details, id: row.id, programId: row.program_id, studentId: req.user.id,
       studentName: req.user.name, date: row.created_at, status: 'Sent', reply: null });
   });

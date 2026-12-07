@@ -38,6 +38,7 @@ async function migrate(pool, { inspectOnly = false, log = console } = {}) {
         [2, '002-readiness.sql'],
         [3, '003-application-tasks.sql'],
         [4, '004-school-photos.sql'],
+        [5, '005-university-catalog.sql'],
       ]) {
         const { rowCount } = await client.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = $1', [version]);
         if (!rowCount) {
