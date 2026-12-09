@@ -30,7 +30,7 @@ In a second terminal, run `npm.cmd run dev` and open `http://localhost:5173`. Vi
 
 ## Online deployment
 
-The whole app deploys to Render as one free web service with a free PostgreSQL database, using `render.yaml`. Follow the [deployment guide](docs/DEPLOYMENT.md). Without `DATABASE_URL`, local development works as described above.
+The whole app deploys to Vercel (React app and Express API) with a Neon PostgreSQL database, using `vercel.json`. Neither needs a credit card. Follow the [deployment guide](docs/DEPLOYMENT.md). Without `DATABASE_URL`, local development works as described above.
 
 ## Optional synthetic data
 
