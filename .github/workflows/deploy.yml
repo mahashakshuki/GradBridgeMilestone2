@@ -27,9 +27,10 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          # Address of the hosted API, e.g. https://gradbridge-api.onrender.com/api
-          # Set it under Settings → Secrets and variables → Actions → Variables.
-          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+          # The Pages copy of the site calls the API on the Vercel deployment.
+          # A VITE_API_BASE repository variable (Settings → Secrets and
+          # variables → Actions → Variables) overrides this address.
+          VITE_API_BASE: ${{ vars.VITE_API_BASE || 'https://gradbridge-eight.vercel.app/api' }}
       - name: Publish dist/ to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:

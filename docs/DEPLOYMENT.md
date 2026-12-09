@@ -73,7 +73,7 @@ Every push to `main` redeploys the site automatically.
 | `DATABASE_URL` (and other `PG*`/`POSTGRES_*` values) | Added automatically by the Neon integration |
 | `JWT_SECRET` | Random value of at least 32 characters, set by the team |
 | `SEED_PASSWORD` | Demo account password: 8–72 characters with a letter and a digit |
-| `CORS_ORIGINS` (optional) | Extra sites allowed to call the API, comma-separated. The Vercel addresses are allowed automatically. |
+| `CORS_ORIGINS` | `https://mahashakshuki.github.io`, so the GitHub Pages copy can call the API. Comma-separated; the Vercel addresses are allowed automatically. |
 
 ## Setting it up from scratch
 
@@ -82,6 +82,15 @@ Every push to `main` redeploys the site automatically.
 3. In the project, open **Storage → Create Database → Neon**, choose the **Free** plan, and connect it to the project. This adds `DATABASE_URL`.
 4. Add `JWT_SECRET` and `SEED_PASSWORD` under **Settings → Environment Variables**.
 5. **Deployments → Create Deployment → `main`**.
+
+## GitHub Pages copy
+
+https://mahashakshuki.github.io/GradBridgeMilestone2/ serves the same React app from GitHub Pages and calls the API on the Vercel deployment, so logins and data are shared with the Vercel site. Two settings connect them:
+
+- The Pages workflow (`.github/workflows/deploy.yml`) builds with `VITE_API_BASE=https://gradbridge-eight.vercel.app/api`.
+- Vercel's `CORS_ORIGINS` environment variable allows `https://mahashakshuki.github.io`.
+
+GitHub Pages must publish the `gh-pages` branch from `/ (root)` (**Settings → Pages**).
 
 ## Free plan limits
 
