@@ -1,59 +1,44 @@
 # Deploying GradBridge online
 
-The live site has three parts:
+GradBridge runs on [Render](https://render.com) as one free web service and one free PostgreSQL database. The web service runs the Express API and serves the React app from the same address, so the whole app works from a single link such as `https://gradbridge.onrender.com`.
 
-| Part | Where it runs | Cost |
-| --- | --- | --- |
-| React frontend | GitHub Pages, `https://mahashakshuki.github.io/GradBridgeMilestone2/` | Free |
-| Express API (`Backend/`) | Render web service | Free |
-| PostgreSQL database | Neon | Free |
+`render.yaml` in the repository root describes both parts. Render reads it and connects them, so there is nothing to copy between services.
 
-Setup takes about 15 minutes. Do the steps in order, because each one needs an address from the step before.
-
-## 1. Create the database on Neon
-
-1. Sign up at [neon.tech](https://neon.tech). Signing in with GitHub works.
-2. Create a project named `gradbridge` with PostgreSQL 17. Pick the region closest to Render's Frankfurt region, for example **AWS Europe Central (Frankfurt)**.
-3. On the project dashboard, click **Connect**. Turn **Connection pooling** off and copy the connection string. It looks like this:
-
-   ```
-   postgresql://neondb_owner:••••@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require
-   ```
-
-   Keep it private. It contains the database password.
-
-You don't need to create any tables. The API runs the migrations itself when it starts.
-
-## 2. Deploy the API on Render
+## Set it up (about 5 minutes)
 
 1. Sign up at [render.com](https://render.com) with your GitHub account, and allow Render to access `GradBridgeMilestone2`.
-2. Click **New → Blueprint** and pick the `GradBridgeMilestone2` repository. Render reads `render.yaml` from the repository.
-3. When it asks for `DATABASE_URL`, paste the Neon connection string from step 1. `JWT_SECRET` is generated automatically.
-4. Click **Apply** and wait for the first deploy. The log should end with `GradBridge API listening on http://0.0.0.0:10000`.
-5. Copy the service address shown at the top, for example `https://gradbridge-api.onrender.com`. If that name is taken, Render adds a suffix.
-6. Open `<service address>/api/health` in a browser. It should show `{"status":"ok"}`.
+2. Click **New → Blueprint** and pick the `GradBridgeMilestone2` repository.
+3. Render asks for **`SEED_PASSWORD`**. Enter the password the demo accounts should use: 8–72 characters with at least one letter and one digit, for example `Demo2026pass`. Use a password you don't use anywhere else, because you will share it with your instructor.
+4. Click **Apply**. Render creates the database, builds the app and starts it. The first build takes a few minutes.
+5. When the `gradbridge` service shows **Live**, open its address, shown at the top of the service page. If the name `gradbridge` is taken, Render adds a suffix.
 
-## 3. Point the frontend at the API
+On every start, the server applies any new database migrations, creates the demo accounts if they are missing, and then starts.
 
-1. In GitHub, open **Settings → Secrets and variables → Actions → Variables → New repository variable**.
-2. Name it `VITE_API_BASE`. Set the value to the Render address followed by `/api`, for example `https://gradbridge-api.onrender.com/api`.
-3. Open the **Actions** tab, choose **Deploy to GitHub Pages**, and click **Run workflow** on `main`.
-4. Check that **Settings → Pages** uses **Deploy from a branch**, branch `gh-pages`, folder `/ (root)`.
+## Demo accounts for graders
 
-After the workflow finishes, open the site and register a student or school account to check it works.
+| Role | Email | Password |
+| --- | --- | --- |
+| Student | `student@demo.example` | the `SEED_PASSWORD` you entered |
+| School | `school@demo.example` | the `SEED_PASSWORD` you entered |
 
-## Optional: demo accounts
+The student account has a saved profile, so **My matches**, **What-if**, **Compare**, **Advisor** and **Tracker** work straight away. Graders can also register their own accounts.
 
-The seeded `student@demo.example` and `school@demo.example` accounts can be added from your own computer:
+To change the password before anyone has logged in, update `SEED_PASSWORD` under the service's **Environment** tab and delete both demo users from the database. Otherwise the accounts keep their first password.
 
-1. In `Backend/.env`, add `DATABASE_URL=` with the Neon connection string and set `SEED_PASSWORD` to a demo password (8–72 characters, with a letter and a digit).
-2. Run `npm --prefix Backend run seed`.
-3. Remove `DATABASE_URL` from `Backend/.env` afterwards if you want local runs to use your local PostgreSQL again.
+## Limits of the free plan
 
-## Things to know
+- **The site sleeps after 15 minutes without visitors.** The next visit wakes it, which takes about a minute while Render shows a loading page. Open the site a minute before a demo, and tell graders to expect the wait.
+- **The free database expires 30 days after it is created.** After that it can't be accessed unless it is upgraded to a paid plan (about $7 a month), and its data is deleted 14 days later. Create the Blueprint close to the grading period. One free database is allowed per Render account at a time.
+- **Each push to `main` redeploys the app** automatically.
 
-- **The free Render service sleeps after 15 minutes without traffic.** The first request after that takes up to a minute while it wakes. Open `/api/health` a minute before a demo.
-- **Each push to `main` redeploys both parts.** Render redeploys the API, and the GitHub workflow rebuilds the site.
-- **New migrations apply automatically.** The start command runs `node migrate.js` before starting the API.
-- **Allowed origins.** `CORS_ORIGINS` in `render.yaml` allows only `https://mahashakshuki.github.io`. If the site moves to another address, add it there, separated by a comma.
-- **Local development is unchanged.** Without `DATABASE_URL`, the backend still uses the `PG*` settings for your local PostgreSQL.
+## Optional: the GitHub Pages copy
+
+The GitHub Pages site at `https://mahashakshuki.github.io/GradBridgeMilestone2/` can use the same backend:
+
+1. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add `VITE_API_BASE` with the Render address followed by `/api`, for example `https://gradbridge.onrender.com/api`.
+2. Run **Actions → Deploy to GitHub Pages → Run workflow**.
+3. Check that **Settings → Pages** uses the `gh-pages` branch and the `/ (root)` folder.
+
+## Local development
+
+Nothing changes locally. Without `DATABASE_URL` or `STATIC_DIR`, the backend uses the `PG*` settings in `Backend/.env`, and Vite serves the frontend as described in the README.

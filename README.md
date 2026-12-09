@@ -30,7 +30,7 @@ In a second terminal, run `npm.cmd run dev` and open `http://localhost:5173`. Vi
 
 ## Online deployment
 
-The frontend deploys to GitHub Pages, the API to Render and the database to Neon. Follow the [deployment guide](docs/DEPLOYMENT.md). Without `DATABASE_URL`, local development works as described above.
+The whole app deploys to Render as one free web service with a free PostgreSQL database, using `render.yaml`. Follow the [deployment guide](docs/DEPLOYMENT.md). Without `DATABASE_URL`, local development works as described above.
 
 ## Optional synthetic data
 
