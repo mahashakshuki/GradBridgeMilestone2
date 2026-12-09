@@ -28,6 +28,10 @@ The inspection command lists table and column metadata. The migration repeats th
 
 In a second terminal, run `npm.cmd run dev` and open `http://localhost:5173`. Vite dev and preview proxy `/api` to `http://127.0.0.1:3001`. If you change the API port locally, update the proxy or set `VITE_API_BASE` before starting Vite and allow the frontend origin in `CORS_ORIGINS`. A deployed static frontend needs a reachable HTTPS API via a same-origin proxy or a build-time `VITE_API_BASE` such as `https://api.example.org/api`.
 
+## Online deployment
+
+The whole app deploys to Render as one free web service with a free PostgreSQL database, using `render.yaml`. Follow the [deployment guide](docs/DEPLOYMENT.md). Without `DATABASE_URL`, local development works as described above.
+
 ## Optional synthetic data
 
 Set `SEED_PASSWORD` locally in `Backend/.env` to an 8–72-byte demo-only password with at least one letter and one digit. Then run `npm.cmd --prefix Backend run seed`. You can sign in as `student@demo.example` or `school@demo.example` with that value. The seed creates one student profile and two programs, and stops if either seed account is present. You can also register your own accounts from the UI.

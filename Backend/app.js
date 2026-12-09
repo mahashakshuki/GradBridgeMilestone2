@@ -1,10 +1,11 @@
+const path = require('node:path');
 const express = require('express');
 const cors = require('cors');
 const { installAuth } = require('./auth');
 const { installResources } = require('./resources');
 const { HttpError } = require('./validation');
 
-function createApp({ db, secret, origins = [], log = console }) {
+function createApp({ db, secret, origins = [], staticDir, log = console }) {
   if (typeof secret !== 'string' || Buffer.byteLength(secret) < 32) {
     throw new Error('Set JWT_SECRET to a random value of at least 32 bytes.');
   }
@@ -36,6 +37,15 @@ function createApp({ db, secret, origins = [], log = console }) {
   });
   const authorize = installAuth(app, db, secret);
   installResources(app, db, authorize);
+  if (staticDir) {
+    // Hosted single-service mode: serve the built React app, and send other
+    // page paths to index.html so React Router can handle them.
+    app.use(express.static(staticDir, { index: false }));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
   app.use((req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

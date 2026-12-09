@@ -2,8 +2,13 @@ const bcrypt = require('bcrypt');
 const { createPool } = require('./config/db');
 const { credentials, profile, program } = require('./validation');
 
+// With --if-missing (used on the hosted server at every start), the script
+// skips quietly when SEED_PASSWORD is unset or the demo accounts exist.
+const ifMissing = process.argv.includes('--if-missing');
+
 async function seed() {
   const password = process.env.SEED_PASSWORD;
+  if (ifMissing && !password) return console.info('SEED_PASSWORD is not set. Skipping demo accounts.');
   const users = [
     { name: 'Synthetic Student', email: 'student@demo.example', role: 'student' },
     { name: 'Synthetic School', email: 'school@demo.example', role: 'school', schoolName: 'Synthetic Northbridge University' },
@@ -15,6 +20,10 @@ async function seed() {
       await client.query('BEGIN');
       await client.query('SELECT pg_advisory_xact_lock(142360502)');
       const existing = await client.query('SELECT 1 FROM gradbridge.users WHERE email = ANY($1::text[])', [users.map((user) => user.email)]);
+      if (existing.rowCount && ifMissing) {
+        await client.query('ROLLBACK');
+        return console.info('Demo accounts already exist.');
+      }
       if (existing.rowCount) throw new Error('A seed account already exists. Seed made no changes.');
       const ids = {};
       for (const user of users) {
