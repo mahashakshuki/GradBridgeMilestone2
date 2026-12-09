@@ -4,6 +4,17 @@ CSCE450201 Design of Web-based Systems · Fall 2026
 
 GradBridge helps undergraduate students find master's programs, compare matches, save listings, and contact schools. School accounts publish listings and reply to inquiries. The React and Bootstrap interface uses an Express REST API backed by PostgreSQL.
 
+## Live demo
+
+**https://gradbridge-eight.vercel.app**
+
+| Role | Email |
+| --- | --- |
+| Student | `student@demo.example` |
+| School | `school@demo.example` |
+
+The team shares the demo password with the instructor separately. You can also register a new account on the site. The first request after a quiet period takes a few seconds while the server starts. Hosting details and how to view the database tables are in the [deployment guide](docs/DEPLOYMENT.md).
+
 ## Local setup on Windows
 
 Prerequisites include Node.js 20.19+ or 22.12+, npm, and PostgreSQL 13+. The local configuration uses host `127.0.0.1`, port `5433`, database `gradbridge_db`, and user `postgres`.
