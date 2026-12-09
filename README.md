@@ -62,3 +62,13 @@ Migration 005 adds programs from the University of Washington, University Colleg
 Published tuition appears in its original currency and billing basis. The annual USD budget filter and score use only listings with a comparable annual USD tuition value. A missing score, deadline, or tuition amount means the university should be consulted for that item.
 
 Migration 006 adds the six fictional demo universities and all twelve of their example programs to PostgreSQL. Open **Programs → Listing source → Demo listings** to browse them with their bundled campus photos. The separate optional student and school demo accounts remain available through the seed command above.
+
+## Deploying on Render (API, database and website together)
+
+`render.yaml` is a Render Blueprint. It creates a free PostgreSQL database and one free web service that runs the migrations, seeds the demo accounts on first start, serves the API under `/api` and serves the built frontend at `/`.
+
+1. Merge this branch into `main`.
+2. On render.com, sign in with GitHub, choose **New → Blueprint**, pick this repository and click **Apply**.
+3. When asked for `SEED_PASSWORD`, enter the password to use for `student@demo.example` and `school@demo.example` (at least 8 characters, with a letter and a digit).
+
+The site is then served from one address such as `https://gradbridge.onrender.com`. On the free plan the database is deleted after 30 days and the service sleeps after 15 idle minutes, so the first visit after a pause takes up to a minute.

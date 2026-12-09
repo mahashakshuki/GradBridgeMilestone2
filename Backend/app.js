@@ -1,10 +1,11 @@
+const path = require('node:path');
 const express = require('express');
 const cors = require('cors');
 const { installAuth } = require('./auth');
 const { installResources } = require('./resources');
 const { HttpError } = require('./validation');
 
-function createApp({ db, secret, origins = [], log = console }) {
+function createApp({ db, secret, origins = [], staticDir, log = console }) {
   if (typeof secret !== 'string' || Buffer.byteLength(secret) < 32) {
     throw new Error('Set JWT_SECRET to a random value of at least 32 bytes.');
   }
@@ -20,13 +21,19 @@ function createApp({ db, secret, origins = [], log = console }) {
     })));
     next();
   });
-  app.use(cors({
-    origin(origin, done) {
-      if (!origin || origins.includes(origin)) return done(null, true);
-      done(new HttpError(403, 'Origin is not allowed.'));
-    },
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+  app.use(cors((req, done) => {
+    const origin = req.get('Origin');
+    // Allow listed origins, and the site's own origin when the API also serves the frontend.
+    let sameSite = false;
+    if (staticDir && origin) {
+      try { sameSite = new URL(origin).host === req.get('Host'); } catch { sameSite = false; }
+    }
+    if (origin && !sameSite && !origins.includes(origin)) return done(new HttpError(403, 'Origin is not allowed.'));
+    done(null, {
+      origin: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    });
   }));
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', async (req, res) => {
@@ -36,6 +43,18 @@ function createApp({ db, secret, origins = [], log = console }) {
   });
   const authorize = installAuth(app, db, secret);
   installResources(app, db, authorize);
+  if (staticDir) {
+    // One service for everything: serve the built frontend and fall back to index.html for client routes.
+    app.use(express.static(staticDir, {
+      maxAge: '7d',
+      setHeaders(res, file) { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); },
+    }));
+    app.get('/{*splat}', (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
   app.use((req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

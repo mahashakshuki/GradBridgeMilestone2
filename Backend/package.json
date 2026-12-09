@@ -4,6 +4,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
+    "start:render": "node migrate.js && (node seed.js || echo \"Seed skipped (already seeded or SEED_PASSWORD invalid).\") && node index.js",
     "dev": "node --watch index.js",
     "inspect": "node migrate.js --inspect",
     "migrate": "node migrate.js",
