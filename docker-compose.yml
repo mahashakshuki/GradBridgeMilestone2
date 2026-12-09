@@ -1,0 +1,34 @@
+# Runs GradBridge on your own computer: docker compose up --build
+# Then open http://localhost:8080
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: gradbridge
+      POSTGRES_PASSWORD: gradbridge-local-only
+      POSTGRES_DB: gradbridge_db
+    volumes:
+      - gradbridge-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gradbridge -d gradbridge_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://gradbridge:gradbridge-local-only@db:5432/gradbridge_db
+      # Local-only secret for signing logins. Change it if this ever runs anywhere public.
+      JWT_SECRET: local-demo-secret-change-me-0123456789abcdef
+      # Password for student@demo.example and school@demo.example (8+ characters, a letter and a digit).
+      SEED_PASSWORD: ${SEED_PASSWORD:-Demo2026pass}
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+
+volumes:
+  gradbridge-data:

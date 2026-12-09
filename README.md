@@ -66,3 +66,23 @@ Migration 005 adds programs from the University of Washington, University Colleg
 Published tuition appears in its original currency and billing basis. The annual USD budget filter and score use only listings with a comparable annual USD tuition value. A missing score, deadline, or tuition amount means the university should be consulted for that item.
 
 Migration 006 adds the six fictional demo universities and all twelve of their example programs to PostgreSQL. Open **Programs → Listing source → Demo listings** to browse them with their bundled campus photos. The separate optional student and school demo accounts remain available through the seed command above.
+
+## Run it with Docker (no Node or PostgreSQL install needed)
+
+This starts the database, applies the migrations, creates the demo accounts and serves the whole app. The only requirement is [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.
+
+1. Open a terminal in the project folder.
+2. Run `docker compose up --build`. The first run takes a few minutes.
+3. When the log says `GradBridge API listening`, open http://localhost:8080.
+4. Stop it with `Ctrl+C`. Start it again later with `docker compose up`. Data is kept between runs.
+
+To remove the data and start clean, run `docker compose down -v`.
+
+**Demo accounts**
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Student | `student@demo.example` | `Demo2026pass` |
+| School | `school@demo.example` | `Demo2026pass` |
+
+To use a different password, set `SEED_PASSWORD` before the first start (for example `$env:SEED_PASSWORD="MyPass2026"` in PowerShell), or run `docker compose down -v` and start again. The password is used only when the accounts are first created.

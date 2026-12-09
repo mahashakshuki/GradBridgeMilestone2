@@ -1,0 +1,9 @@
+.git
+.github
+node_modules
+Backend/node_modules
+dist
+docs
+screenshots
+Backend/.env
+.env
