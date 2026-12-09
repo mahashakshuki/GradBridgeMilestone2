@@ -13,6 +13,9 @@ WORKDIR /app
 COPY Backend/package.json Backend/package-lock.json Backend/
 RUN npm ci --omit=dev --prefix Backend
 COPY Backend Backend
+# The API shares its scoring rules with the frontend.
+COPY package.json ./
+COPY src/utils src/utils
 COPY --from=web /app/dist dist
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 STATIC_DIR=../dist
 WORKDIR /app/Backend
