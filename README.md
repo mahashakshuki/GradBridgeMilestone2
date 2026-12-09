@@ -64,6 +64,12 @@ docker compose exec -e PGHOST=db -e PGPORT=5432 -e PGUSER=gradbridge -e PGPASSWO
 
 The first command reports an error if the test database already exists, which is safe to ignore.
 
+**Postman collection.** `docs/GradBridge.postman_collection.json` holds 19 requests in four folders: a successful student workflow, rejected invalid requests, unauthorized access, and logout with a revoked token. Each request has test assertions. Import it into Postman, set the collection variable `password` to the demo password, and run the collection. Set `baseUrl` to `https://gradbridge-eight.vercel.app/api` to run it against the live site, or leave it as `http://localhost:8080/api` for the Docker setup. To run it from a terminal with Docker running:
+
+```powershell
+docker run --rm -v "${PWD}/docs:/c:ro" postman/newman run /c/GradBridge.postman_collection.json --env-var baseUrl=http://host.docker.internal:8080/api --env-var password=Demo2026pass
+```
+
 To demonstrate the advanced feature, sign in as the synthetic student, open **My matches**, and examine the score breakdown, reasons, and gaps. Open **What-if** and lower the GPA from 3.50 to 3.00. The seeded Data Science listing loses 25 GPA points. Reset the simulation to see the original ranking. The saved profile keeps its original GPA.
 
 The student and school accounts exercise business CRUD across programs, student profiles, saved programs, and inquiries. The PostgreSQL entities, auth lifecycle, endpoint contracts, and score criteria are listed in the [API and matching reference](docs/API.md). The CV panel retains the prototype's sample pre-fill behavior, with the selected file kept in the browser. Milestone 1 screenshots are in `screenshots/`.
