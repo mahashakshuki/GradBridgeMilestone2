@@ -27,7 +27,7 @@ function createApp({ db, secret, origins = [], staticDir, log = console }) {
       done(new HttpError(403, 'Origin is not allowed.'));
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'ngrok-skip-browser-warning'],
   }));
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', async (req, res) => {

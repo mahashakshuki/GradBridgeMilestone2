@@ -25,6 +25,9 @@ async function request(path, method = 'GET', body, authenticated = false) {
     response = await fetch(base + path, {
       method,
       headers: {
+        // Skips the free ngrok plan's browser warning page when the API is
+        // reached through an ngrok tunnel. Other servers ignore it.
+        'ngrok-skip-browser-warning': '1',
         ...(body === undefined ? {} : { 'Content-Type': upload ? body.type : 'application/json' }),
         ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
       },
