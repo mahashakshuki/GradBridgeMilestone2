@@ -12,7 +12,9 @@ async function start() {
   const result = await db.query('SELECT 1 FROM gradbridge.schema_migrations WHERE version = 6');
   if (!result.rowCount) throw new Error('Run the database migration before starting the API.');
   const port = Number(process.env.PORT || 3001);
-  const server = app.listen(port, '127.0.0.1', () => console.info(`GradBridge API listening on http://127.0.0.1:${port}`));
+  // Hosting platforms set HOST=0.0.0.0 so the API accepts outside traffic.
+  const host = process.env.HOST || '127.0.0.1';
+  const server = app.listen(port, host, () => console.info(`GradBridge API listening on http://${host}:${port}`));
   server.on('error', (error) => {
     console.error('API listen failed', error.code);
     process.exitCode = 1;
