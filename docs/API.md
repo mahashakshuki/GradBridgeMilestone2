@@ -34,6 +34,13 @@ A program body contains `title, field, degreeType, country, city, tuition, minGp
 
 Errors use `{error: "…"}`. Statuses include 400 for invalid input, 401 for invalid credentials or sessions, 403 for disallowed roles or origins, 404 for absent or inaccessible items, 409 for duplicate email, 413 for oversized bodies, 500 for unexpected failures, and 503 when the migration version is missing. JWTs expire after one hour. The React client stores the bearer token in tab session storage and restores the user through `/auth/me`.
 
+## Token expiry and logout
+
+- **Login** (`POST /auth/login` or `/auth/register`) returns a signed JWT that is valid for **one hour**. Each token also gets a row in `gradbridge.sessions` with the same expiry.
+- **Every protected request** verifies the token's signature, issuer, audience and expiry, and then checks that its session row still exists. A missing, malformed or expired token gets **401** `Sign in to continue.` A valid token whose session was removed (logout) gets **401** `Session has expired or been revoked.`
+- **Logout** (`POST /auth/logout`) deletes that session row and returns **204**. The token stops working immediately, even though it has not expired. Other sessions of the same user are not affected.
+- **The React client** keeps the token in tab session storage, so closing the tab also signs the user out. After an expired or revoked session the user must log in again. There is no refresh token.
+
 ## Weighted matching
 
 The server ranks active listings using the stored student profile. The what-if simulator calls the same function in the browser with adjusted values. Scores are totals out of 100. Equal scores retain catalog order. The student can filter elapsed deadlines on the matches page.
