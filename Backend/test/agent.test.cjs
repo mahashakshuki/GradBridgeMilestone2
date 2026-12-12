@@ -36,3 +36,17 @@ test('consent and limits are validated',()=>{
   assert.throws(()=>constraints({consent:true,limit:4,budget:10000,minimum:80}));
   assert.equal(constraints({consent:true,limit:1,budget:10000,minimum:80}).limit,1);
 });
+
+test('Ollama Cloud returns a tool result and then submits',async()=>{
+  const {runModel}=await import('../ai-provider.mjs');
+  let turn=0;const calls=[];
+  const fetcher=async(url,opts)=>{
+    assert.equal(url,'https://ollama.com/api/chat');
+    const b=JSON.parse(opts.body);
+    if(turn++===0)return {ok:true,json:async()=>({message:{role:'assistant',tool_calls:[{function:{name:'list_candidates',arguments:{}}}]}})};
+    assert.equal(b.messages.at(-1).tool_name,'list_candidates');
+    return {ok:true,json:async()=>({message:{role:'assistant',tool_calls:[{function:{name:'submit_applications',arguments:{ids:['a']}}}]}})};
+  };
+  await runModel({settings:{provider:'ollama',model:'test',key:'test'},limit:1,fetcher,invoke:async(name)=>{calls.push(name);return {};}});
+  assert.deepEqual(calls,['list_candidates','submit_applications']);
+});
