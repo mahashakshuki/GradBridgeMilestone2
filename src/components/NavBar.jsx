@@ -10,11 +10,13 @@ const STUDENT_LINKS = [
   { to: '/saved', label: 'Saved' },
   { to: '/tracker', label: 'Tracker' },
   { to: '/advisor', label: 'Advisor' },
+  { to: '/autopilot', label: 'Autopilot' },
   { to: '/inquiries', label: 'Inquiries' },
 ];
 const SCHOOL_LINKS = [
   { to: '/school', label: 'Dashboard', end: true },
   { to: '/school/programs/new', label: 'Add program' },
+  { to: '/school/applications', label: 'Applications' },
   { to: '/programs', label: 'Browse programs' },
 ];
 const GUEST_LINKS = [{ to: '/programs', label: 'Programs' }];

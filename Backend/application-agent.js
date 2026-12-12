@@ -106,7 +106,7 @@ function installApplicationAgent(app,db,student,school,getProfile) {
           for(const programId of [...ids].sort()){
             signal.throwIfAborted();
             const row=(await client.query(selected+' AND p.id=$1 FOR SHARE OF p,a,u',[programId])).rows[0];
-            if(!row||!eligible(live,view(row),c)) continue;
+            if(!row||JSON.stringify(live)!==JSON.stringify(profile)||!eligible(live,view(row),c)) continue;
             const r=await client.query(`INSERT INTO gradbridge.agent_applications(run_id,student_id,program_id,profile_snapshot,program_title)
               VALUES($1,$2,$3,$4,$5) ON CONFLICT(student_id,program_id) DO NOTHING RETURNING id,program_title`,[run,req.user.id,programId,live,row.details.title]);
             if(r.rowCount)out.push(r.rows[0]);

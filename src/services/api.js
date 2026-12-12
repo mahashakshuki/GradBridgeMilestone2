@@ -90,6 +90,11 @@ export const api = {
   updateTask: (id, changes) => privateRequest(byId('/tracker/tasks', id), 'PATCH', changes),
   deleteTask: (id) => privateRequest(byId('/tracker/tasks', id), 'DELETE'),
   getMatches: () => privateRequest('/matches'),
+  agentStatus: () => privateRequest('/agent/status'),
+  agentRuns: () => privateRequest('/agent/runs'),
+  startAgent: (body) => privateRequest('/agent/runs', 'POST', body),
+  schoolApplications: () => privateRequest('/agent/school'),
+  setAgentProgram: (id, enabled) => privateRequest(byId('/agent/school/programs', id), 'PUT', { enabled }),
   async parseCv(file) {
     if (!file) throw new Error('No file selected.');
     return { major: 'Computer Science', gpa: 3.4, ielts: 7, interests: ['Machine Learning', 'Software Engineering'] };
