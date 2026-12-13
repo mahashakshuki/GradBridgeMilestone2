@@ -1,3 +1,4 @@
+const { installApplicationAgent } = require('./application-agent');
 const { installSchoolPhotos } = require('./school-photos');
 const { installStudentFeatures, scenarioChanges } = require('./student-features');
 const v = require('./validation');
@@ -69,6 +70,7 @@ function installResources(app, db, authorize) {
     res.json(await listPrograms());
   });
   installStudentFeatures(app, db, student, listPrograms, getProfile);
+  installApplicationAgent(app, db, student, school, getProfile);
   app.get('/api/programs/:id', async (req, res) => {
     const result = await db.query(programs + ' AND p.id = $1', [v.id(req.params.id)]);
     res.json(programView(found(result, 'NOT_FOUND')));

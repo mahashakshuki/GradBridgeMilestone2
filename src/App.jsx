@@ -1,3 +1,5 @@
+import AutopilotPage from './pages/AutopilotPage';
+import SchoolApplicationsPage from './pages/SchoolApplicationsPage';
 import ComparePage from './pages/ComparePage';
 import AdvisorPage from './pages/AdvisorPage';
 import TrackerPage from './pages/TrackerPage';
@@ -39,6 +41,7 @@ export default function App() {
           <Route path="compare" element={<ComparePage />} />
           <Route path="advisor" element={<AdvisorPage />} />
           <Route path="tracker" element={<TrackerPage />} />
+          <Route path="autopilot" element={<AutopilotPage />} />
           <Route path="saved" element={<SavedPage />} />
           <Route path="inquiries" element={<InquiriesPage />} />
           <Route path="programs/:id/inquire" element={<InquiryFormPage />} />
@@ -47,6 +50,7 @@ export default function App() {
         {/* School only */}
         <Route element={<ProtectedRoute role="school" />}>
           <Route path="school" element={<SchoolDashboardPage />} />
+          <Route path="school/applications" element={<SchoolApplicationsPage />} />
           <Route path="school/programs/new" element={<ProgramFormPage />} />
           <Route path="school/programs/:id/edit" element={<ProgramFormPage />} />
         </Route>

@@ -382,3 +382,71 @@ test('all six demo schools and their twelve programs are available in the public
     body: { programId: example.id, topic: 'Other', subject: 'Demo listing question', message: 'Where can I find the application details?' },
   });
 });
+
+test('Autopilot uses opt-in programs, persists receipts, isolates schools and blocks duplicates', async () => {
+  const keys = ['AGENT_ENABLED','AGENT_DEMO_EMAILS','AI_PROVIDER','GEMINI_MODEL','GEMINI_API_KEY','RESEND_API_KEY','EMAIL_FROM'];
+  const old = Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+  const originalFetch=global.fetch;
+  try {
+    process.env.AGENT_ENABLED='false';
+    assert.equal((await as('student','/agent/status')).enabled,false);
+    await as('student','/agent/runs',{method:'POST',body:{},status:403});
+    process.env.AGENT_ENABLED='true';
+    process.env.AGENT_DEMO_EMAILS=['student','school','otherSchool'].map(n=>accounts[n].user.email).join(',');
+    process.env.AI_PROVIDER='gemini';
+    process.env.GEMINI_MODEL='mock-tool-model';
+    process.env.GEMINI_API_KEY='fake-test-key';
+    process.env.RESEND_API_KEY='fake-test-key';
+    process.env.EMAIL_FROM='sender@example.test';
+    const program=await publish();
+    await as('student','/profile',{method:'PUT',body:profile});
+    const path='/agent/school/programs/'+program.id;
+    await as('otherSchool',path,{method:'PUT',body:{enabled:true},status:404});
+    await as('student',path,{method:'PUT',body:{enabled:true},status:403});
+    await as('school',path,{method:'PUT',body:{enabled:true}});
+    await as('otherStudent','/agent/runs',{method:'POST',body:{},status:403});
+    await as('student','/agent/runs',{method:'POST',body:{consent:false,limit:1,budget:20000,minimum:80},status:400});
+    let emails=0,modelCalls=0;
+    global.fetch=async(url,options)=>{
+      if(String(url).startsWith('https://generativelanguage.googleapis.com/')){
+        modelCalls++;
+        const body=JSON.parse(options.body);
+        const candidates=body.contents.at(-1).parts[0].functionResponse?.response?.candidates;
+        const part=candidates ? (candidates.length ? {functionCall:{name:'submit_applications',args:{ids:[candidates[0].id]}}}:{text:'No eligible candidates'}) : {functionCall:{name:'list_candidates',args:{}}};
+        if(candidates?.length) assert.equal(candidates[0].id,program.id);
+        assert.ok(!options.body.includes(accounts.student.user.email));
+        return {ok:true,json:async()=>({candidates:[{content:{role:'model',parts:[part]}}]})};
+      }
+      if(String(url)==='https://api.resend.com/emails'){
+        emails++;
+        const body=JSON.parse(options.body);
+        assert.deepEqual(body.to,[accounts.student.user.email]);
+        assert.match(body.text,/not external university submissions/);
+        assert.ok(options.headers['Idempotency-Key']);
+        return {ok:true,json:async()=>({id:'mock-email-id'})};
+      }
+      if(String(url).startsWith(base))return originalFetch(url,options);
+      throw new Error('Unexpected external fetch during test');
+    };
+    const body={consent:true,limit:1,budget:20000,minimum:80};
+    const result=await as('student','/agent/runs',{method:'POST',body});
+    assert.equal(result.status,'completed');
+    assert.equal(result.applications.length,1);
+    assert.equal(result.email_status,'accepted_by_provider');
+    const receipt=result.applications[0].id;
+    assert.equal((await as('school','/agent/school')).applications.some(a=>a.id===receipt),true);
+    assert.equal((await as('otherSchool','/agent/school')).applications.some(a=>a.id===receipt),false);
+    assert.deepEqual(await as('otherStudent','/agent/runs'),[]);
+    assert.equal((await as('student','/agent/runs'))[0].applications[0].id,receipt);
+    await as('student','/agent/runs',{method:'POST',body,status:429});
+    await db.query("UPDATE gradbridge.agent_runs SET created_at=now()-interval '2 minutes' WHERE id=$1",[result.id]);
+    const duplicate=await as('student','/agent/runs',{method:'POST',body});
+    assert.equal(duplicate.applications.length,0);
+    assert.equal(emails,1);
+    assert.equal(modelCalls,4);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM gradbridge.agent_applications WHERE student_id=$1 AND program_id=$2',[accounts.student.user.id,program.id])).rows[0].n,1);
+  } finally {
+    global.fetch=originalFetch;
+    for(const k of keys) {if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}
+  }
+});
